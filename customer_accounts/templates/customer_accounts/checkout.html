@@ -1,0 +1,46 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Проверка суммы — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Проверка суммы</h1>
+  {% if changes %}
+    <div role="status">
+      {% if changes.price_changed %}<p>Цена изменилась.</p>{% endif %}
+      {% if changes.quantity_changed %}<p>Состав или количество в корзине изменились.</p>{% endif %}
+      <p>Прежний итог <del>{{ changes.previous_total|floatformat:"-2g" }} ₽</del></p>
+    </div>
+  {% endif %}
+  {% if items %}
+    <ul class="cart-items">
+      {% for item in items %}
+        <li>
+          <a class="account-link" href="{{ item.url }}">{{ item.line.variant.color.product.title }}</a>
+          <p>{{ item.line.variant.color.name }} · {{ item.line.variant.size.code }} · {{ item.line.quantity }} шт.</p>
+          {% if item.previous_price %}
+            <p>Прежняя цена за шт. <del>{{ item.previous_price|floatformat:"-2g" }} ₽</del></p>
+          {% endif %}
+          <p>Цена за шт. {{ item.price|floatformat:"-2g" }} ₽</p>
+          <p class="price">За позицию {{ item.subtotal|floatformat:"-2g" }} ₽</p>
+          {% if item.line.quantity > item.available %}<p>В наличии {{ item.available }} шт.</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="price">{% if changes %}Новый итог{% else %}Итого{% endif %} за товары {{ total|floatformat:"-2g" }} ₽</p>
+    {% if blocked %}
+      <p role="status">Вернитесь в корзину, чтобы исправить количество.</p>
+    {% elif confirmed %}
+      <p role="status">Сумма за товары подтверждена.</p>
+    {% else %}
+      <form method="post" action="{% url 'customer_accounts:checkout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="quote" value="{{ quote }}">
+        <button type="submit" class="primary" name="action" value="confirm">{% if changes %}Подтвердить новую сумму{% else %}Подтвердить сумму за товары{% endif %}</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Корзина пока пуста.</p>
+  {% endif %}
+  <p><a class="account-link" href="{% url 'customer_accounts:cart' %}">Вернуться в корзину</a></p>
+</section>
+{% endblock %}

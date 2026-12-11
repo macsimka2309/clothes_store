@@ -1,0 +1,53 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Корзина — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Корзина</h1>
+  {% if buyer_has_account %}
+    <p><a class="account-link" href="{% url 'customer_accounts:account' %}">Способы входа</a></p>
+  {% endif %}
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if has_shortage %}<p role="status">Для оформления исправьте количество или удалите позиции, которых не хватает.</p>{% endif %}
+  {% if cart_lines %}
+    <ul class="cart-items">
+      {% for item in cart_lines %}
+        <li>
+          <a class="account-link" href="{{ item.url }}">{{ item.line.variant.color.product.title }}</a>
+          <p>{{ item.line.variant.color.product.cut.name }} · {{ item.line.variant.color.name }} · {{ item.line.variant.size.code }}</p>
+          <p>{{ item.price|floatformat:"-2g" }} ₽ за шт. · {{ item.line.quantity }} шт.</p>
+          <p class="price">{{ item.subtotal|floatformat:"-2g" }} ₽</p>
+          <form method="post" action="{% url 'customer_accounts:resolve_cart_line' item.line.pk %}" class="cart-quantity">
+            {% csrf_token %}
+            {% if item.available %}
+              <label for="quantity-{{ item.line.pk }}">Количество</label>
+              <input id="quantity-{{ item.line.pk }}" name="quantity" type="number" min="1"
+                     max="{{ item.available }}" value="{{ item.line.quantity }}" required>
+              <input type="hidden" name="expected_quantity" value="{{ item.line.quantity }}">
+              <button type="submit" class="primary" name="choice" value="update">Обновить</button>
+            {% endif %}
+            {% if item.line.quantity > item.available %}
+              <p>В наличии {{ item.available }} шт.</p>
+              {% if item.available %}
+                <button class="primary" type="submit" name="choice" value="keep_available" formnovalidate>Оставить {{ item.available }}</button>
+              {% endif %}
+            {% endif %}
+            <button type="submit" name="choice" value="remove" formnovalidate>Удалить позицию</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="price">Итого за товары {{ total|floatformat:"-2g" }} ₽</p>
+    {% if quote %}
+      <form method="post" action="{% url 'customer_accounts:checkout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="quote" value="{{ quote }}">
+        <button type="submit" class="primary" name="action" value="review">Перейти к оформлению</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Корзина пока пуста.</p>
+  {% endif %}
+  <p><a class="account-link" href="{% url 'catalog:index' %}">Продолжить покупки</a></p>
+</section>
+{% endblock %}

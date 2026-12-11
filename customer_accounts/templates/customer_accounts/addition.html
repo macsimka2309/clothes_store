@@ -1,0 +1,81 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Корзина — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  {% if addition.result == "added" %}
+    <h1>Добавлено в корзину</h1>
+  {% elif addition.result == "sold_out" %}
+    <h1>Этот вариант закончился</h1>
+  {% elif addition.result == "unavailable" %}
+    <h1>Товар недоступен</h1>
+  {% elif addition.result == "limit" %}
+    <h1>Весь доступный остаток уже в корзине</h1>
+  {% elif not is_expired and current_customer %}
+    <h1>Продолжить добавление</h1>
+  {% elif not is_expired and is_verified %}
+    <h1>Создайте кабинет</h1>
+  {% else %}
+    <h1>Войдите, чтобы добавить в корзину</h1>
+  {% endif %}
+
+  <p>{{ addition.variant.color.product.title }} · {{ addition.variant.color.name }} · {{ addition.variant.size.code }}</p>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+
+  {% if addition.result == "added" or addition.result == "limit" %}
+    <p><a class="account-link" href="{% url 'customer_accounts:cart' %}">Открыть корзину</a></p>
+  {% elif addition.result == "sold_out" %}
+    <section aria-labelledby="stock-alert-heading">
+      <h2 id="stock-alert-heading">Хотите узнать о поступлении?</h2>
+      <p>Подписка на уведомления для этого цвета и размера пока недоступна.</p>
+    </section>
+  {% elif addition.result == "unavailable" %}
+    <p>Посмотрите другие варианты в <a class="account-link" href="{% url 'catalog:index' %}">каталоге</a>.</p>
+  {% elif is_expired %}
+    <p>Время запроса истекло. Вернитесь к футболке и начните заново.</p>
+  {% elif current_customer %}
+    <form method="post" action="{% url 'customer_accounts:add' addition.variant_id %}">
+      {% csrf_token %}
+      <input type="hidden" name="request_id" value="{{ addition.pk }}">
+      <button type="submit" class="primary">Добавить в мою корзину</button>
+    </form>
+  {% elif is_verified %}
+    <p>Канал подтверждён. Создайте кабинет, чтобы сохранить корзину.</p>
+    <form method="post" action="{% url 'customer_accounts:register' addition.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="primary">Зарегистрироваться</button>
+    </form>
+  {% elif not login_available and not addition.channel %}
+    <p>Отправка кодов временно недоступна.</p>
+  {% elif can_verify %}
+    {% if challenge.delivery_status == "unknown" %}
+      <p>Статус отправки неизвестен. Если код пришёл, введите его.</p>
+    {% else %}
+      <p>Введите код, который пришёл {% if addition.channel == "email" %}на email{% else %}в Telegram{% endif %}.</p>
+    {% endif %}
+    <form method="post" action="{% url 'customer_accounts:confirm' addition.pk %}">
+      {% csrf_token %}
+      {{ code_form.as_p }}
+      <button type="submit" class="primary">Подтвердить код</button>
+    </form>
+  {% elif addition.channel %}
+    {% if challenge.delivery_status == "pending" or not challenge %}
+      <p>Отправка кода ещё проверяется.</p>
+      <p><a class="account-link" href="{% url 'customer_accounts:addition' addition.pk %}">Обновить статус</a></p>
+    {% else %}
+      <p>Этот код недоступен. Запросите новый со страницы товара.</p>
+    {% endif %}
+  {% else %}
+    <form method="post" action="{% url 'customer_accounts:send_email' addition.pk %}">
+      {% csrf_token %}
+      {{ email_form.as_p }}
+      <button type="submit" class="primary">Получить код на email</button>
+    </form>
+    {% if telegram_link %}
+      <p><a class="account-link" href="{{ telegram_link }}">Получить код в Telegram</a></p>
+      <p>Нажмите «Запустить» в боте, затем <a class="account-link" href="{% url 'customer_accounts:addition' addition.pk %}">вернитесь к вводу кода</a>.</p>
+    {% endif %}
+  {% endif %}
+  <p><a class="account-link" href="{{ product_url }}">Вернуться к футболке</a></p>
+</section>
+{% endblock %}

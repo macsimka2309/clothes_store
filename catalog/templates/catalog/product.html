@@ -74,6 +74,13 @@
           </tbody>
         </table>
       </details>
+      {% if selected_variant_id %}
+        <form class="add-to-cart" method="post" action="{% url 'customer_accounts:add' selected_variant_id %}">
+          {% csrf_token %}
+          <input type="hidden" name="request_id" value="{{ addition_id }}">
+          <button type="submit" class="primary">Добавить в корзину</button>
+        </form>
+      {% endif %}
     </div>
     <section class="description" aria-label="Описание">
       <h2>Описание</h2>

@@ -1,0 +1,51 @@
+{% extends "catalog/base.html" %}
+{% block title %}Способы входа — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Привязка способа входа</h1>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if link.completed_at %}
+    {% if link.source_id %}<p>Кабинеты объединены. Оба способа входа открывают общую корзину.</p>
+    {% else %}<p>Второй способ входа привязан.</p>{% endif %}
+    <p><a class="account-link" href="{% url 'customer_accounts:cart' %}">Открыть корзину</a></p>
+  {% elif expired %}
+    <p>Запрос истёк. Начните заново из кабинета.</p>
+  {% elif not available %}
+    <p>Отправка кодов временно недоступна.</p>
+  {% else %}
+    {% if show_merge %}<p>У второго канала есть кабинет. Подтвердите оба канала, чтобы объединить кабинеты.</p>{% endif %}
+    {% for step in steps %}
+      <h2>{{ step.label }}</h2>
+      {% if step.verified %}
+        <p>Канал подтверждён.</p>
+      {% elif step.can_verify %}
+        <form method="post" action="{% url 'customer_accounts:confirm_link' link.pk step.channel %}">
+          {% csrf_token %}
+          {{ code_form.as_p }}
+          <button type="submit" class="primary">Подтвердить {{ step.label }}</button>
+        </form>
+      {% elif step.code_unavailable %}
+        <p>Код больше не действует. Начните новую привязку из кабинета.</p>
+      {% elif step.channel == "email" %}
+        <form method="post" action="{% url 'customer_accounts:send_link_email' link.pk %}">
+          {% csrf_token %}
+          {% if step.needs_email %}{{ email_form.as_p }}{% endif %}
+          <button type="submit" class="primary">Получить код на email</button>
+        </form>
+      {% elif step.telegram_link %}
+        <p><a class="account-link" href="{{ step.telegram_link }}">Получить код в Telegram</a></p>
+        <p>Нажмите «Запустить» в боте и <a class="account-link" href="{% url 'customer_accounts:link' link.pk %}">вернитесь к вводу кода</a>.</p>
+      {% else %}
+        <p>Отправка в Telegram временно недоступна.</p>
+      {% endif %}
+    {% endfor %}
+    {% if can_finish %}
+      <form method="post" action="{% url 'customer_accounts:finish_link' link.pk %}">
+        {% csrf_token %}
+        <p><button class="primary" type="submit">{% if show_merge %}Объединить кабинеты{% else %}Привязать канал{% endif %}</button></p>
+      </form>
+    {% endif %}
+  {% endif %}
+  <p><a class="account-link" href="{% url 'customer_accounts:account' %}">Вернуться в кабинет</a></p>
+</section>
+{% endblock %}

@@ -1,11 +1,15 @@
 from urllib.parse import urlencode
+from uuid import uuid4
 
 from django.db.models import Exists, Min, OuterRef, Prefetch
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
+
+from customer_accounts.flow import browser_id
 
 from .models import (
     Color, Cut, CutSize, Photo, Product, ProductType, Variant, available_variants_for_color,
@@ -19,6 +23,7 @@ def color_url(product, color, size=""):
     return f"{product.get_absolute_url()}?{urlencode(params)}"
 
 
+@never_cache
 @require_safe
 def catalog(request):
     filters = {name: request.GET.get(name, "") for name in ("line", "type", "color", "size")}
@@ -78,6 +83,7 @@ def catalog(request):
     })
 
 
+@never_cache
 @require_safe
 def product(request, cut, slug):
     colors = Color.objects.public().annotate(in_stock=Exists(available_variants_for_color()))
@@ -93,8 +99,13 @@ def product(request, cut, slug):
     color = next((item for item in colors if item.slug == request.GET.get("color")), colors[0])
     size_order = {code: index for index, code in enumerate(CutSize.Size.values)}
     sizes = sorted(product.cut.sizes.all(), key=lambda size: size_order.get(size.code, len(size_order)))
-    available = set(color.variants.sellable().filter(size__cut=product.cut).values_list("size_id", flat=True))
+    available = dict(color.variants.sellable().filter(size__cut=product.cut).values_list("size_id", "pk"))
     selected_size = next((size for size in sizes if size.code == request.GET.get("size")), None)
+    selected_variant_id = available.get(selected_size.pk) if selected_size else None
+    addition_id = None
+    if selected_variant_id:
+        browser_id(request, create=True)
+        addition_id = uuid4()
     photo_order = {code: index for index, code in enumerate(Photo.Kind.values)}
     photos = sorted(
         color.photos.exclude(image=""), key=lambda photo: photo_order.get(photo.kind, len(photo_order)),
@@ -111,7 +122,9 @@ def product(request, cut, slug):
             for size in sizes
         ],
         "selected_size": selected_size,
-        "selected_size_available": selected_size and selected_size.pk in available,
+        "selected_size_available": bool(selected_variant_id),
+        "selected_variant_id": selected_variant_id,
+        "addition_id": addition_id,
         "photos": photos,
     })
 

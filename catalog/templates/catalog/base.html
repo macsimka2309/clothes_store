@@ -10,7 +10,10 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="frame"><a class="wordmark" href="{% url 'catalog:index' %}">Футболки<span>.</span></a></div>
+    <div class="frame">
+      <a class="wordmark" href="{% url 'catalog:index' %}">Футболки<span>.</span></a>
+      <a class="cart-link" href="{% url 'customer_accounts:cart' %}">Корзина <span>{{ cart_count }}</span></a>
+    </div>
   </header>
   <main class="frame">{% block content %}{% endblock %}</main>
 </body>

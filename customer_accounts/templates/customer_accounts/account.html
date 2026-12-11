@@ -1,0 +1,20 @@
+{% extends "catalog/base.html" %}
+{% block title %}Кабинет — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Кабинет</h1>
+  <h2>Способы входа</h2>
+  <ul>
+    {% for identity in identities %}
+      <li>{{ identity.get_channel_display }}{% if identity.channel == "email" %} · {{ identity.recipient }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if identities|length == 1 %}
+    <form method="post" action="{% url 'customer_accounts:start_link' %}">
+      {% csrf_token %}
+      <p><button class="primary" type="submit">Привязать второй способ входа</button></p>
+    </form>
+  {% endif %}
+  <p><a class="account-link" href="{% url 'customer_accounts:cart' %}">Открыть корзину</a></p>
+</section>
+{% endblock %}
