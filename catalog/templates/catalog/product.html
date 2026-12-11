@@ -80,6 +80,8 @@
           <input type="hidden" name="request_id" value="{{ addition_id }}">
           <button type="submit" class="primary">Добавить в корзину</button>
         </form>
+      {% elif sold_out_variant_id %}
+        <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_start' sold_out_variant_id %}">Сообщить о поступлении</a></p>
       {% endif %}
     </div>
     <section class="description" aria-label="Описание">

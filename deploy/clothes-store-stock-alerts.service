@@ -1,0 +1,11 @@
+[Unit]
+Description=Send clothes store stock alerts
+After=clothes-store.service
+
+[Service]
+Type=oneshot
+User=clothes_store
+Group=clothes_store
+WorkingDirectory=/opt/apps/clothes_store
+EnvironmentFile=/etc/clothes-store/app.env
+ExecStart=/opt/apps/clothes_store/.venv/bin/python manage.py send_stock_alerts

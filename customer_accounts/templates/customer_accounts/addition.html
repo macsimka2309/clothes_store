@@ -27,7 +27,7 @@
   {% elif addition.result == "sold_out" %}
     <section aria-labelledby="stock-alert-heading">
       <h2 id="stock-alert-heading">Хотите узнать о поступлении?</h2>
-      <p>Подписка на уведомления для этого цвета и размера пока недоступна.</p>
+      <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_start' addition.variant_id %}">Сообщить о поступлении</a></p>
     </section>
   {% elif addition.result == "unavailable" %}
     <p>Посмотрите другие варианты в <a class="account-link" href="{% url 'catalog:index' %}">каталоге</a>.</p>

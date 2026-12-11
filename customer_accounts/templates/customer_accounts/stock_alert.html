@@ -1,0 +1,51 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Уведомление о поступлении — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Уведомление о поступлении</h1>
+  <p>{{ variant.color.product.title }} · {{ variant.color.name }} · {{ variant.size.code }}</p>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if alert %}
+    <p>Подписка подтверждена. Сообщим о поступлении через {{ alert.get_channel_display }}.</p>
+    <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_unsubscribe' alert.pk %}">Отписаться от уведомления</a></p>
+  {% elif intent.completed_at %}
+    {% if intent.alert_id %}
+      <p>Подписка завершена.</p>
+    {% else %}
+      <p>Доступность варианта изменилась. Проверьте карточку товара.</p>
+    {% endif %}
+  {% elif expired %}
+    <p>Время запроса истекло.</p>
+    <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_start' variant.pk %}">Начать заново</a></p>
+  {% elif can_verify or telegram_url %}
+    {% if telegram_url %}
+      <p><a class="account-link" href="{{ telegram_url }}" target="_blank" rel="noopener noreferrer">Открыть Telegram</a> и нажать «Запустить».</p>
+    {% endif %}
+    <form method="post" action="{% url 'customer_accounts:stock_alert_confirm' intent.pk %}">
+      {% csrf_token %}
+      {{ code_form.as_p }}
+      <button type="submit" class="primary">Подтвердить подписку</button>
+    </form>
+  {% elif intent %}
+    <p>Запросите новый код, если сообщение не пришло.</p>
+    <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_start' variant.pk %}">Начать заново</a></p>
+  {% elif available %}
+    <p>Выберите канал и подтвердите кодом. Можно подписаться без регистрации.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ email_form.as_p }}
+      <button type="submit" name="channel" value="email" class="primary">Получить код на email</button>
+    </form>
+    {% if telegram_enabled %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="channel" value="telegram" class="primary">Получить код в Telegram</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Отправка кодов временно недоступна.</p>
+  {% endif %}
+  <p><a class="account-link" href="{{ product_url }}">Вернуться к футболке</a></p>
+</section>
+{% endblock %}

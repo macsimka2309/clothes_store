@@ -22,7 +22,8 @@ from .checkout import CONFIRMED_QUOTE, cart_items, cart_quote, compare_quotes, h
 from .flow import FLOW_LIFETIME, browser_id, login_config, send_cart_code
 from .forms import AddToCartForm, CartQuantityForm, ConfirmCodeForm, EmailCodeForm
 from .linking import send_link_code
-from .models import AccountLink, CartAddition, CartLine, CodeChannel, DeliveryStatus, VerificationCode
+from .models import AccountLink, CartAddition, CartLine, CodeChannel, DeliveryStatus, StockAlertRequest, VerificationCode
+from .stock_alerts import send_stock_alert_code
 from .verification import verify_code
 
 
@@ -271,14 +272,19 @@ def telegram_start(request):
         message = json.loads(request.body)["message"]
         chat = message["chat"]
         command, token = message["text"].split(maxsplit=1)
-        is_link = token.startswith("link_")
-        action_id = UUID(token.removeprefix("link_"))
+        prefix, separator, identifier = token.partition("_")
+        send_code = {"link": send_link_code, "alert": send_stock_alert_code}.get(prefix) if separator else send_cart_code
+        if send_code is None:
+            return HttpResponse()
+        action_id = UUID(identifier if separator else token)
         if command not in {"/start", f"/start@{config.telegram_bot}"}:
             return HttpResponse()
         if chat["type"] != "private" or chat["id"] != message["from"]["id"]:
             return HttpResponse()
-        send_code = send_link_code if is_link else send_cart_code
         send_code(action_id, channel=CodeChannel.TELEGRAM, recipient=str(chat["id"]), config=config)
-    except (AttributeError, KeyError, TypeError, ValueError, ValidationError, CartAddition.DoesNotExist, AccountLink.DoesNotExist):
+    except (
+        AttributeError, KeyError, TypeError, ValueError, ValidationError,
+        CartAddition.DoesNotExist, AccountLink.DoesNotExist, StockAlertRequest.DoesNotExist,
+    ):
         return HttpResponse()
     return HttpResponse()

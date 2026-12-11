@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
+from .attribution import order_source
 from .cart import customer_user
 from .checkout import CONFIRMED_QUOTE
 from .models import DeliveryConfirmation
@@ -18,7 +19,7 @@ def create(request, confirmation_id):
     if user is None:
         raise PermissionDenied
     try:
-        order, created = place_order(user, confirmation_id)
+        order, created = place_order(user, confirmation_id, source=order_source(request))
     except OrderConflict as error:
         delivery = get_object_or_404(DeliveryConfirmation, pk=confirmation_id, user=user)
         return render(request, "customer_accounts/delivery_confirmed.html", {

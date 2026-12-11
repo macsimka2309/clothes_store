@@ -1,0 +1,17 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Отписка от уведомления — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Отписка от уведомления</h1>
+  {% if alert %}
+    <p>{{ alert.variant.color.product.title }} · {{ alert.variant.color.name }} · {{ alert.variant.size.code }} · {{ alert.get_channel_display }}</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="primary">Отписаться</button>
+    </form>
+  {% else %}
+    <p>Активной подписки по этой ссылке нет.</p>
+  {% endif %}
+</section>
+{% endblock %}

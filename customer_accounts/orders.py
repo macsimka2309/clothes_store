@@ -15,7 +15,7 @@ class OrderConflict(Exception):
 
 
 @transaction.atomic
-def place_order(user, confirmation_id):
+def place_order(user, confirmation_id, *, source=""):
     lock_customer(user)
     delivery = get_object_or_404(DeliveryConfirmation, pk=confirmation_id, user=user)
     existing = Order.objects.filter(delivery=delivery).first()
@@ -39,7 +39,7 @@ def place_order(user, confirmation_id):
     if not items or cart_quote(user, items) != delivery.cart_quote:
         raise OrderConflict("Состав, количество или цены изменились. Проверьте корзину и подтвердите новую сумму.")
 
-    order = Order.objects.create(delivery=delivery)
+    order = Order.objects.create(delivery=delivery, source=source)
     lines = []
     for item in sorted(items, key=lambda row: row["line"].variant_id):
         line = item["line"]

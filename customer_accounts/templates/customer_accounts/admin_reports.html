@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Главная</a> › <a href="{% url 'admin:customer_accounts_order_changelist' %}">Заказы</a> › Спрос и источники</div>
+{% endblock %}
+
+{% block content %}
+<section class="module" aria-labelledby="sources-heading">
+  <h2 id="sources-heading">Заказы по источникам</h2>
+  <table>
+    <thead><tr>
+      <th scope="col">Метка</th><th scope="col">Заказов</th><th scope="col">Выкуплено, шт.</th>
+      <th scope="col">Товары, ₽</th><th scope="col">Доставка, ₽</th><th scope="col">Выкуп, ₽</th>
+      <th scope="col">Возмещено, ₽</th><th scope="col">Итог после возвратов, ₽</th>
+    </tr></thead>
+    <tbody>
+      {% for row in sources %}
+        <tr>
+          <th scope="row">{{ row.source|default:"Без метки" }}</th><td>{{ row.orders }}</td>
+          <td>{{ row.purchased_units }}</td><td>{{ row.goods_paid|floatformat:2 }}</td>
+          <td>{{ row.delivery_paid|floatformat:2 }}</td><td>{{ row.paid|floatformat:2 }}</td>
+          <td>{{ row.refunded|floatformat:2 }}</td><td>{{ row.net|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8">Заказов пока нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="module" aria-labelledby="demand-heading">
+  <h2 id="demand-heading">Покупатели с активными подписками</h2>
+  <table>
+    <thead><tr>
+      <th scope="col">Принт</th><th scope="col">Крой</th><th scope="col">Цвет</th>
+      <th scope="col">Размер</th><th scope="col">Покупателей</th>
+    </tr></thead>
+    <tbody>
+      {% for row in demand %}
+        <tr>
+          <th scope="row">{{ row.title }}</th><td>{{ row.cut }}</td><td>{{ row.color }}</td>
+          <td>{{ row.size }}</td><td>{{ row.buyers }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Активных подписок пока нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

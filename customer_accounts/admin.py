@@ -11,6 +11,7 @@ from .fulfillment_admin import fulfillment_page
 from .models import DeliveryCity, DeliveryZone, Order, OrderLine, PickupPoint
 from .shipping import record_handoff
 from .orders import OrderConflict, start_assembly
+from .reports import demand_report, source_report
 
 
 @admin.register(DeliveryZone)
@@ -59,6 +60,7 @@ class OrderAdmin(admin.ModelAdmin):
     )
     inlines = [OrderLineInline]
     change_form_template = "customer_accounts/admin_order.html"
+    change_list_template = "customer_accounts/admin_order_list.html"
 
     @admin.display(description="ПВЗ СДЭК")
     def pickup(self, order):
@@ -116,6 +118,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         return [
+            path("reports/", self.admin_site.admin_view(self.reports_view), name="customer_accounts_order_reports"),
             path(
                 "<int:order_id>/return-instructions/", self.admin_site.admin_view(self.return_instructions_view),
                 name="customer_accounts_order_return_instructions",
@@ -134,6 +137,18 @@ class OrderAdmin(admin.ModelAdmin):
             ),
             *super().get_urls(),
         ]
+
+    def reports_view(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        if request.method not in {"GET", "HEAD"}:
+            return HttpResponseNotAllowed(["GET", "HEAD"])
+        return render(request, "customer_accounts/admin_reports.html", {
+            **self.admin_site.each_context(request),
+            "title": "Спрос и источники",
+            "sources": source_report(),
+            "demand": demand_report(),
+        })
 
     def start_assembly_view(self, request, order_id):
         if request.method != "POST":

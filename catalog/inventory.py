@@ -3,6 +3,8 @@ from uuid import uuid4
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
+from customer_accounts.stock_alerts import queue_stock_alerts
+
 from .marking import reconcile_codes
 from .models import MarkedUnit, StockMovement, StockReservation, Variant
 
@@ -34,6 +36,7 @@ def apply_stock_movement(*, variant_id, kind, quantity, actor, request_id, expec
         raise StockCountOutdated(
             "Остаток изменился после открытия формы. Пересчитайте вещи и откройте новую форму."
         )
+    previous_available = variant.available_stock
     movement = variant.stock_movements.create(
         kind=kind,
         quantity=quantity,
@@ -44,7 +47,7 @@ def apply_stock_movement(*, variant_id, kind, quantity, actor, request_id, expec
         after=quantity,
         reserved=variant.reserved,
     )
-    update_physical_stock(variant, movement)
+    update_physical_stock(variant, movement, previous_available=previous_available)
     return movement
 
 
@@ -75,6 +78,7 @@ def receive_marked_stock(
         raise ValidationError("Физический остаток превысит допустимый диапазон.")
     if MarkedUnit.objects.filter(code__in=codes).exists():
         raise ValidationError("Один или несколько кодов уже приняты на склад.")
+    previous_available = variant.available_stock
     movement = variant.stock_movements.create(
         kind=kind,
         quantity=quantity,
@@ -93,11 +97,11 @@ def receive_marked_stock(
         if not MarkedUnit.objects.filter(code__in=codes).exists():
             raise
         raise ValidationError("Один или несколько кодов уже приняты на склад.") from error
-    update_physical_stock(variant, movement)
+    update_physical_stock(variant, movement, previous_available=previous_available)
     return movement
 
 
-def update_physical_stock(variant, movement, *, reserved=None):
+def update_physical_stock(variant, movement, *, previous_available, reserved=None):
     variant.on_hand = movement.after
     variant.stock_revision += 1
     fields = ["on_hand", "stock_revision"]
@@ -105,6 +109,7 @@ def update_physical_stock(variant, movement, *, reserved=None):
         variant.reserved = reserved
         fields.append("reserved")
     variant.save(update_fields=fields)
+    queue_stock_alerts(variant, previous_available)
 
 
 @transaction.atomic
@@ -120,7 +125,8 @@ def set_order_reservation(*, variant_id, order_number, quantity):
     added = quantity - previous
     if not added:
         return
-    if added > variant.available_stock:
+    previous_available = variant.available_stock
+    if added > previous_available:
         raise ValidationError("Для резерва недостаточно доступного остатка.")
     total_reserved = variant.reserved + added
     if total_reserved < 0:
@@ -134,6 +140,7 @@ def set_order_reservation(*, variant_id, order_number, quantity):
         reservation.delete()
     variant.reserved = total_reserved
     variant.save(update_fields=["reserved"])
+    queue_stock_alerts(variant, previous_available)
 
 
 @transaction.atomic
@@ -144,12 +151,15 @@ def ship_reserved_stock(*, variant_id, order_number, quantity, actor):
         raise ValidationError("Резерв заказа расходится с количеством позиции.")
     if min(variant.on_hand, variant.marked_count, variant.reserved) < quantity:
         raise ValidationError("Фактического остатка недостаточно для передачи позиции.")
+    previous_available = variant.available_stock
     movement = variant.stock_movements.create(
         kind=StockMovement.Kind.SHIPMENT, actor=actor, request_id=uuid4(), quantity=quantity,
         before=variant.on_hand, after=variant.on_hand - quantity, reserved=variant.reserved,
     )
     reservation.delete()
-    update_physical_stock(variant, movement, reserved=variant.reserved - quantity)
+    update_physical_stock(
+        variant, movement, reserved=variant.reserved - quantity, previous_available=previous_available,
+    )
 
 
 @transaction.atomic
@@ -157,8 +167,9 @@ def restock_verified_return(*, variant_id, request_id, quantity, actor):
     variant = Variant.objects.select_for_update(no_key=True).get(pk=variant_id)
     if not 0 < quantity <= MAX_STOCK - variant.on_hand:
         raise ValidationError("Проверьте количество для возврата на склад.")
+    previous_available = variant.available_stock
     movement = variant.stock_movements.create(
         kind=StockMovement.Kind.RETURN, actor=actor, request_id=request_id, quantity=quantity,
         before=variant.on_hand, after=variant.on_hand + quantity, reserved=variant.reserved,
     )
-    update_physical_stock(variant, movement)
+    update_physical_stock(variant, movement, previous_available=previous_available)

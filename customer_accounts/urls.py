@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import delivery_views, link_views, order_views, views
+from . import delivery_views, link_views, order_views, stock_alert_views, views
 
 
 app_name = "customer_accounts"
@@ -27,5 +27,9 @@ urlpatterns = [
     path("cart/additions/<uuid:addition_id>/email/", views.send_email_code, name="send_email"),
     path("cart/additions/<uuid:addition_id>/confirm/", views.confirm, name="confirm"),
     path("cart/additions/<uuid:addition_id>/register/", views.register, name="register"),
+    path("stock-alerts/variants/<int:variant_id>/", stock_alert_views.start, name="stock_alert_start"),
+    path("stock-alerts/requests/<uuid:request_id>/", stock_alert_views.request_page, name="stock_alert_request"),
+    path("stock-alerts/requests/<uuid:request_id>/confirm/", stock_alert_views.confirm, name="stock_alert_confirm"),
+    path("stock-alerts/unsubscribe/<uuid:alert_id>/", stock_alert_views.unsubscribe, name="stock_alert_unsubscribe"),
     path("customer/telegram/start/", views.telegram_start, name="telegram_start"),
 ]

@@ -6,7 +6,9 @@ class AddToCartForm(forms.Form):
 
 
 class EmailCodeForm(forms.Form):
-    email = forms.EmailField(label="Email", widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+    email = forms.EmailField(
+        label="Email", max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
 
 
 class ConfirmCodeForm(forms.Form):

@@ -151,9 +151,9 @@ class ConcurrentOrderTests(MediaTestMixin, TransactionTestCase):
 
         start = Barrier(2, timeout=10)
 
-        def synchronized_place(*args):
+        def synchronized_place(*args, **kwargs):
             start.wait()
-            return place_order(*args)
+            return place_order(*args, **kwargs)
 
         def send(client, url):
             close_old_connections()

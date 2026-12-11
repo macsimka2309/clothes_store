@@ -102,6 +102,9 @@ def product(request, cut, slug):
     available = dict(color.variants.sellable().filter(size__cut=product.cut).values_list("size_id", "pk"))
     selected_size = next((size for size in sizes if size.code == request.GET.get("size")), None)
     selected_variant_id = available.get(selected_size.pk) if selected_size else None
+    sold_out_variant_id = None
+    if selected_size and not selected_variant_id:
+        sold_out_variant_id = color.variants.filter(size=selected_size).values_list("pk", flat=True).first()
     addition_id = None
     if selected_variant_id:
         browser_id(request, create=True)
@@ -124,6 +127,7 @@ def product(request, cut, slug):
         "selected_size": selected_size,
         "selected_size_available": bool(selected_variant_id),
         "selected_variant_id": selected_variant_id,
+        "sold_out_variant_id": sold_out_variant_id,
         "addition_id": addition_id,
         "photos": photos,
     })

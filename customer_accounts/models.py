@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import uuid4
 
 from django.conf import settings
 from django.db import models
@@ -40,6 +41,55 @@ class CustomerIdentity(models.Model):
             models.UniqueConstraint(fields=["channel", "recipient"], name="customer_unique_recipient"),
             models.UniqueConstraint(fields=["user", "channel"], name="customer_unique_user_channel"),
         ]
+
+
+class StockAlertQuerySet(models.QuerySet):
+    def active(self):
+        return self.exclude(delivery_status=DeliveryStatus.ACCEPTED)
+
+    def with_buyer(self):
+        identities = CustomerIdentity.objects.filter(
+            channel=models.OuterRef("channel"), recipient=models.OuterRef("recipient"),
+            user__is_active=True,
+        )
+        return self.annotate(buyer_id=models.Subquery(identities.values("user_id")[:1]))
+
+    def buyer_count(self):
+        totals = self.active().with_buyer().aggregate(
+            accounts=models.Count("buyer_id", distinct=True),
+            guests=models.Count("pk", filter=models.Q(buyer_id__isnull=True)),
+        )
+        return totals["accounts"] + totals["guests"]
+
+
+class StockAlert(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    variant = models.ForeignKey("catalog.Variant", on_delete=models.CASCADE, related_name="stock_alerts")
+    channel = models.CharField(max_length=8, choices=CodeChannel.choices)
+    recipient = models.CharField(max_length=254)
+    delivery_status = models.CharField(max_length=8, choices=DeliveryStatus.choices, blank=True, db_index=True)
+
+    objects = StockAlertQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["variant", "channel", "recipient"], condition=~models.Q(recipient=""),
+                name="customer_unique_stock_alert",
+            ),
+        ]
+
+
+class StockAlertRequest(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    browser_id = models.UUIDField(editable=False)
+    variant = models.ForeignKey("catalog.Variant", on_delete=models.CASCADE)
+    channel = models.CharField(max_length=8, choices=CodeChannel.choices)
+    recipient = models.CharField(max_length=254, blank=True)
+    expires_at = models.DateTimeField()
+    completed_at = models.DateTimeField(null=True)
+    # Keep the original result across retries even after the guest removes the alert.
+    alert_id = models.UUIDField(null=True, editable=False)
 
 
 class CartLine(models.Model):
@@ -182,6 +232,7 @@ class Order(models.Model):
     delivery = models.OneToOneField(DeliveryConfirmation, on_delete=models.PROTECT, related_name="order")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.CONFIRMED)
     created_at = models.DateTimeField(auto_now_add=True)
+    source = models.CharField(max_length=100, blank=True, db_index=True)
 
     shipped_at = models.DateTimeField(null=True, blank=True)
     tracking_number = models.CharField(max_length=32, blank=True)

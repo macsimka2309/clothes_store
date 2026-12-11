@@ -28,6 +28,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "customer_accounts.attribution.capture_order_source",
 ]
 
 TEMPLATES = [
@@ -74,6 +75,7 @@ STORE_SELLER_ADDRESS = os.environ.get("STORE_SELLER_ADDRESS", "")
 STORE_RETURN_ADDRESS = os.environ.get("STORE_RETURN_ADDRESS", "")
 STORE_SUPPORT_EMAIL = os.environ.get("STORE_SUPPORT_EMAIL", "")
 CUSTOMER_LOGIN_FACTORY = os.environ.get("STORE_CUSTOMER_LOGIN_FACTORY", "")
+STORE_PUBLIC_URL = os.environ.get("STORE_PUBLIC_URL", "").rstrip("/")
 CDEK_MAP_KEY = os.environ.get("STORE_CDEK_MAP_KEY", "")
 CDEK_WIDGET_SERVICE_URL = os.environ.get("STORE_CDEK_WIDGET_SERVICE_URL", "")
 CDEK_SENDER_CITY_CODE = int(os.environ.get("STORE_CDEK_SENDER_CITY_CODE") or "0")
