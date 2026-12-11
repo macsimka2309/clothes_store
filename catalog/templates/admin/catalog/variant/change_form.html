@@ -1,0 +1,36 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+  {% if has_change_permission and original %}
+    <li><a href="{% url 'admin:catalog_variant_stock' original.pk 'receipt' %}">Принять товар</a></li>
+    <li><a href="{% url 'admin:catalog_variant_stock' original.pk 'recount' %}">Пересчитать остаток</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block after_field_sets %}
+  {{ block.super }}
+  {% if original %}
+    {% include "admin/catalog/variant/stock_summary.html" %}
+    {% if recent_movements %}
+      <fieldset class="module">
+        <h2>Последние складские операции</h2>
+        <table>
+          <thead><tr><th>Время</th><th>Операция</th><th>Администратор</th><th>Остаток до и после</th><th>УПД</th><th>Документ о соответствии</th></tr></thead>
+          <tbody>
+            {% for movement in recent_movements %}
+              <tr>
+                <td>{{ movement.created_at }}</td>
+                <td>{{ movement.get_kind_display }}</td>
+                <td>{{ movement.actor|default_if_none:"—" }}</td>
+                <td>{{ movement.before }} → {{ movement.after }} шт.</td>
+                <td>{{ movement.upd_reference|default:"—" }}</td>
+                <td>{{ movement.conformity_reference|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </fieldset>
+    {% endif %}
+  {% endif %}
+{% endblock %}

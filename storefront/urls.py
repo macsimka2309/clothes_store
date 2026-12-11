@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db import OperationalError, connection
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -20,4 +20,5 @@ def readiness(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz/", readiness, name="readiness"),
+    path("", include("catalog.urls")),
 ]

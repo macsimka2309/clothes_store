@@ -1,0 +1,99 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}{{ product.title }} — Футболки{% endblock %}
+{% block scripts %}<script src="{% static 'catalog/gallery.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Путь к товару">
+  <a href="{% url 'catalog:index' %}">Каталог</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'catalog:index' %}?line={{ product.cut.line }}">{{ product.cut.get_line_display }}</a>
+</nav>
+<div class="product-layout">
+  <header class="product-heading">
+    <p class="cut-label">{{ product.cut.name }}</p>
+    <h1 id="product-name">{{ product.title }}</h1>
+    <p class="product-price">{{ product.price|floatformat:"-2g" }} ₽</p>
+  </header>
+
+  <section class="gallery" data-gallery aria-label="Галерея фотографий">
+    <div class="gallery-stage">
+      <div class="gallery-track" data-track tabindex="0" aria-label="Фотографии товара">
+        {% for photo in photos %}
+          <figure class="gallery-slide" data-slide>
+            <img src="{{ photo.get_absolute_url }}" alt="{{ product.title }} · {{ color.name }} · {{ photo.get_kind_display }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+            {% if photo.kind == "on-model" %}
+              <figcaption>Рост {{ photo.model_height_cm }} см · размер {{ photo.worn_size }}</figcaption>
+            {% endif %}
+          </figure>
+        {% endfor %}
+      </div>
+      <button class="gallery-arrow previous" type="button" data-previous aria-label="Предыдущая фотография">←</button>
+      <button class="gallery-arrow next" type="button" data-next aria-label="Следующая фотография">→</button>
+    </div>
+    <div class="gallery-thumbs" data-thumbs aria-label="Выбрать фотографию">
+      {% for photo in photos %}
+        <button type="button" aria-label="{{ photo.get_kind_display }}" data-thumb>
+          <img src="{{ photo.get_absolute_url }}" alt="" loading="lazy">
+        </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="product-info" aria-labelledby="product-name">
+    <div class="product-choices">
+      <h2>Цвет</h2>
+      <ul class="choices">
+        {% for option, url in color_options %}
+          <li><a href="{{ url }}"{% if option.pk == color.pk %} aria-current="true"{% endif %}>{{ option.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="product-choices">
+      <h2>Размер</h2>
+      <ul class="choices sizes">
+        {% for size, url, available in size_options %}
+          <li><a href="{{ url }}"{% if selected_size.pk == size.pk %} aria-current="true"{% endif %}{% if not available %} class="sold-out" aria-label="{{ size.code }}, нет в наличии"{% endif %}>{{ size.code }}</a></li>
+        {% endfor %}
+      </ul>
+      {% if selected_size %}
+        <p class="availability">{% if selected_size_available %}В наличии{% else %}Нет в наличии{% endif %}</p>
+      {% elif not color.in_stock %}
+        <p class="availability">Нет в наличии</p>
+      {% endif %}
+      <details class="measurements">
+        <summary>Таблица замеров</summary>
+        <table>
+          <thead><tr><th scope="col">Размер</th><th scope="col">Ширина, см</th><th scope="col">Длина, см</th></tr></thead>
+          <tbody>
+            {% for size, url, available in size_options %}
+              <tr><th scope="row">{{ size.code }}</th><td>{{ size.width_cm|floatformat:"-1" }}</td><td>{{ size.length_cm|floatformat:"-1" }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </div>
+    <section class="description" aria-label="Описание">
+      <h2>Описание</h2>
+      {{ product.description|linebreaks }}
+      {% if product.manufacturer or product.manufacturing_place %}
+        <dl class="product-origin">
+          {% if product.manufacturer %}
+            <dt>Изготовитель</dt>
+            <dd>{{ product.manufacturer }}</dd>
+          {% endif %}
+          {% if product.manufacturing_place %}
+            <dt>Место изготовления</dt>
+            <dd>{{ product.manufacturing_place }}</dd>
+          {% endif %}
+        </dl>
+      {% endif %}
+      {% if product.conformity_url %}
+        <p><a class="conformity-link" href="{{ product.conformity_url }}">Документ о соответствии в реестре Росаккредитации</a></p>
+      {% endif %}
+    </section>
+  </section>
+</div>
+{% endblock %}

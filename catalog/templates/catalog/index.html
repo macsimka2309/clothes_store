@@ -1,0 +1,65 @@
+{% extends "catalog/base.html" %}
+
+{% block content %}
+<header class="catalog-header">
+  <h1>Каталог</h1>
+  <nav class="tabs" aria-label="Линейки">
+    {% for label, url, current in tabs %}
+      <a href="{{ url }}"{% if current %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</header>
+
+<form class="filters" method="get" action="{% url 'catalog:index' %}" aria-label="Фильтры каталога">
+  {% if filters.line %}<input type="hidden" name="line" value="{{ filters.line }}">{% endif %}
+  <label>Тип
+    <select name="type">
+      <option value="">Все типы</option>
+      {% for type in types %}
+        <option value="{{ type.slug }}"{% if filters.type == type.slug %} selected{% endif %}>{{ type.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Цвет
+    <select name="color">
+      <option value="">Все цвета</option>
+      {% for color in colors %}
+        <option value="{{ color.slug }}"{% if filters.color == color.slug %} selected{% endif %}>{{ color.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Размер
+    <select name="size">
+      <option value="">Все размеры</option>
+      {% for size in sizes %}
+        <option value="{{ size }}"{% if filters.size == size %} selected{% endif %}>{{ size }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="primary" type="submit">Показать</button>
+  {% if filters.type or filters.color or filters.size %}
+    <a class="reset" href="{% url 'catalog:index' %}{% if filters.line %}?line={{ filters.line }}{% endif %}">Сбросить</a>
+  {% endif %}
+</form>
+
+{% if tiles %}
+  <ul class="product-grid">
+    {% for tile in tiles %}
+      <li>
+        <a class="tile" href="{{ tile.url }}">
+          <div class="tile-image">
+            <img src="{{ tile.cover.get_absolute_url }}" alt="{{ tile.product.title }} · {{ tile.color.name }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+          </div>
+          <div class="tile-heading">
+            <h2>{{ tile.product.title }}</h2>
+            <span class="price">{{ tile.product.price|floatformat:"-2g" }} ₽</span>
+          </div>
+          <p>{{ tile.color.name }}{% if not tile.color.in_stock %} · Нет в наличии{% endif %}</p>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty-state">{% if filters.line or filters.type or filters.color or filters.size %}По выбранным условиям ничего не найдено.{% else %}В каталоге пока нет опубликованных футболок.{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+<fieldset class="module">
+  <h2>Остатки</h2>
+  <div class="form-row">Физический остаток: <strong>{{ variant.on_hand }} шт.</strong></div>
+  <div class="form-row">Принято по кодам: <strong>{{ variant.marked_count }} шт.</strong></div>
+  <div class="form-row">В резерве: <strong>{{ variant.reserved }} шт.</strong></div>
+  <div class="form-row">Доступно к продаже: <strong>{{ variant.available_stock }} шт.</strong></div>
+  {% if variant.shortage %}
+    <div class="form-row">
+      <strong>Недостача: {{ variant.shortage }} шт.</strong>
+      {% if stock_reservations %}
+        <p>Связанные заказы:</p>
+        <ul>
+          {% for reservation in stock_reservations %}
+            <li>{{ reservation.order_number }} · {{ reservation.quantity }} шт.</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if unlinked_reserve %}<p>Для части резерва номер заказа не указан.</p>{% endif %}
+    </div>
+  {% endif %}
+</fieldset>

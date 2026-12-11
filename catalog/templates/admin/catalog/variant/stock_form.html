@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{{ change_url }}">{{ variant }}</a> › {{ title }}</div>
+{% endblock %}
+
+{% block content %}
+  {% include "admin/catalog/variant/stock_summary.html" %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="submit-row">
+      <input type="submit" class="default" value="Сохранить">
+      {% if is_recount and form.non_field_errors %}<a href="{{ request.path }}">Начать новый пересчёт</a>{% endif %}
+      <a href="{{ change_url }}">Вернуться к варианту</a>
+    </div>
+  </form>
+{% endblock %}

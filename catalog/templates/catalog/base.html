@@ -1,0 +1,17 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Каталог футболок{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'catalog/store.css' %}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame"><a class="wordmark" href="{% url 'catalog:index' %}">Футболки<span>.</span></a></div>
+  </header>
+  <main class="frame">{% block content %}{% endblock %}</main>
+</body>
+</html>
