@@ -1,0 +1,6 @@
+[Unit]
+Description=Record Clothes Store backup alert for %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger --priority daemon.crit --tag clothes-store-backup -- "Backup monitoring failure in %i. See its systemd journal."

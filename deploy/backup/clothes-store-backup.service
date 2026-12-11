@@ -1,0 +1,14 @@
+[Unit]
+Description=Clothes Store PostgreSQL backup
+After=postgresql@18-main.service network-online.target
+Wants=network-online.target
+OnFailure=clothes-store-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+User=postgres
+Environment=TZ=Europe/Moscow
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+ExecStart=/bin/sh -ec 'kind=diff; if [ "$$(date +%%u)" = 7 ]; then kind=full; fi; exec /usr/bin/pgbackrest --stanza=clothes-store --type="$$kind" backup'

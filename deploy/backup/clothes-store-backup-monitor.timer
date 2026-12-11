@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Clothes Store WAL archive every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
