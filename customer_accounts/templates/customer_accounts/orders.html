@@ -1,0 +1,19 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Мои заказы — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Мои заказы</h1>
+  <ul class="cart-items">
+    {% for order in orders %}
+      <li>
+        <a class="account-link" href="{% url 'customer_accounts:order_detail' order.pk %}">Заказ {{ order.number }}</a>
+        <p>{{ order.get_status_display }} · {{ order.delivery.total|floatformat:"-2g" }} ₽</p>
+      </li>
+    {% empty %}
+      <li>Заказов пока нет.</li>
+    {% endfor %}
+  </ul>
+  <p><a class="account-link" href="{% url 'customer_accounts:account' %}">Вернуться в кабинет</a></p>
+</section>
+{% endblock %}

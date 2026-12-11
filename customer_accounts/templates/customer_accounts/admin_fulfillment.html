@@ -1,0 +1,72 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <h1>{{ title }}</h1>
+  {% if error %}<p role="alert" class="errornote">{{ error }}</p>{% endif %}
+  {% if outcome %}
+    <h2>{{ outcome.get_kind_display }}</h2>
+    <ul>
+      {% for line in lines %}
+        <li>{{ line.title }} · {{ line.color_name }} · {{ line.size_code }} — выкуплено {{ line.purchased_quantity }} из {{ line.quantity }}</li>
+      {% endfor %}
+    </ul>
+    <p>Товары {{ outcome.products_paid|floatformat:"-2g" }} ₽</p>
+    <p>Доставка с покупателя {{ outcome.delivery_paid|floatformat:"-2g" }} ₽</p>
+    <p><strong>К оплате покупателем {{ outcome.total_paid|floatformat:"-2g" }} ₽</strong></p>
+    {% if outcome.kind != "purchase" %}
+      <p>Отправку и возврат оплачивает магазин.</p>
+    {% elif outcome.has_unclaimed %}
+      <p>Возврат невыкупленных позиций оплачивает магазин.</p>
+    {% endif %}
+    <h2>Зарегистрировать возврат</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ return_form.as_p }}
+      <button class="button" type="submit" name="action" value="register">Зарегистрировать</button>
+    </form>
+    {% for item in returns %}
+      <h3>{{ item.line.title }} · {{ item.line.size_code }} · {{ item.quantity }} шт.</h3>
+      <p>{{ item.get_kind_display }}</p>
+      {% if item.received_at %}
+        <p>Получено {{ item.received_at|date:"d.m.Y H:i" }}.</p>
+        {% if item.restocked_at %}
+          <p>В наличии с {{ item.restocked_at|date:"d.m.Y H:i" }}.</p>
+        {% else %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="return_id" value="{{ item.pk }}">
+            <label><input type="checkbox" name="quality_ok" required> Товар проверен и пригоден к продаже</label><br>
+            <label><input type="checkbox" name="marking_restored" required> Маркировка возвращена в оборот или заменена действующей</label><br>
+            <button type="submit" class="button" name="action" value="restock">Вернуть в наличие</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="return_id" value="{{ item.pk }}">
+          <button type="submit" class="button" name="action" value="receive">Отметить физическое получение</button>
+        </form>
+      {% endif %}
+      {% if item.kind == "after_purchase" %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="return_id" value="{{ item.pk }}">
+          <label>Фактически возвращено, ₽
+            <input type="number" step="0.01" min="0" name="amount"
+                   value="{{ item.refund_amount|default_if_none:''|stringformat:'s' }}" required>
+          </label>
+          <button type="submit" class="button" name="action" value="refund">Сохранить сумму</button>
+        </form>
+      {% endif %}
+    {% endfor %}
+  {% elif order.status == "shipped" %}
+    <form method="post">
+      {% csrf_token %}
+      {{ fulfillment_form.as_p }}
+      <button type="submit" name="action" value="record" class="button">Зафиксировать выдачу</button>
+    </form>
+  {% else %}
+    <p>Результат выдачи можно зафиксировать после передачи в СДЭК.</p>
+  {% endif %}
+  <p><a href="{% url 'admin:customer_accounts_order_change' order.pk %}">Вернуться к заказу</a></p>
+{% endblock %}

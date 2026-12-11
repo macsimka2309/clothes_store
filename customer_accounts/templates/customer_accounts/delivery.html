@@ -1,0 +1,41 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}Доставка СДЭК — Футболки{% endblock %}
+{% block scripts %}{% if map_available %}<script src="{% static 'customer_accounts/pickup_select.js' %}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Доставка СДЭК</h1>
+  {% if map_available %}
+    <details>
+      <summary>Открыть карту ПВЗ СДЭК</summary>
+      <iframe id="cdek-picker" title="Карта ПВЗ СДЭК" loading="lazy"
+              src="{% url 'customer_accounts:delivery_map' %}" sandbox="allow-scripts"
+              width="100%" height="420"></iframe>
+      <p>Окончательная стоимость доставки рассчитывается в форме магазина.</p>
+      <p id="pickup-picker-status" role="status" hidden></p>
+    </details>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if form.tracking_channel.is_hidden %}
+      <p>Трек-номер придёт в единственный подтверждённый канал — {{ form.tracking_channel.field.choices.0.1 }}.</p>
+    {% endif %}
+    <button class="primary" name="action" value="review">Проверить доставку</button>
+    {% if message %}<p role="status">{{ message }}</p>{% endif %}
+    <p>Товары {{ products_total|floatformat:"-2g" }} ₽</p>
+    {% if summary %}
+      <p>{{ summary.point.city.name }}, {{ summary.point.address }} · {{ summary.point.code }}</p>
+      {% if previous_price is not None %}
+        <p>Прежняя доставка <del>{{ previous_price|floatformat:"-2g" }} ₽</del></p>
+      {% endif %}
+      <p>Доставка {{ summary.price|floatformat:"-2g" }} ₽</p>
+      <p class="price">Итого {{ summary.total|floatformat:"-2g" }} ₽</p>
+      <input type="hidden" name="quote" value="{{ quote }}">
+      <button class="primary" name="action" value="confirm">Подтвердить доставку</button>
+    {% endif %}
+  </form>
+  <p><a class="account-link" href="{% url 'customer_accounts:checkout' %}">Вернуться к проверке товаров</a></p>
+</section>
+{% endblock %}

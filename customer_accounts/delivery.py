@@ -21,10 +21,15 @@ class CodeDelivery:
     telegram_send_message: TelegramSendMessage
 
     def send(self, *, channel, recipient, code):
-        body = f"Ваш одноразовый код для магазина: {code}"
+        return self.send_message(
+            channel=channel, recipient=recipient, subject="Одноразовый код магазина",
+            body=f"Ваш одноразовый код для магазина: {code}",
+        )
+
+    def send_message(self, *, channel, recipient, subject, body):
         if channel == CodeChannel.EMAIL:
             message = EmailMessage(
-                subject="Одноразовый код магазина",
+                subject=subject,
                 body=body,
                 from_email=self.email_from,
                 to=[recipient],

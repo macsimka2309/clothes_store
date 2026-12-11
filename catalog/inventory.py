@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
@@ -95,10 +97,14 @@ def receive_marked_stock(
     return movement
 
 
-def update_physical_stock(variant, movement):
+def update_physical_stock(variant, movement, *, reserved=None):
     variant.on_hand = movement.after
     variant.stock_revision += 1
-    variant.save(update_fields=["on_hand", "stock_revision"])
+    fields = ["on_hand", "stock_revision"]
+    if reserved is not None:
+        variant.reserved = reserved
+        fields.append("reserved")
+    variant.save(update_fields=fields)
 
 
 @transaction.atomic
@@ -128,3 +134,31 @@ def set_order_reservation(*, variant_id, order_number, quantity):
         reservation.delete()
     variant.reserved = total_reserved
     variant.save(update_fields=["reserved"])
+
+
+@transaction.atomic
+def ship_reserved_stock(*, variant_id, order_number, quantity, actor):
+    variant = Variant.objects.select_for_update(no_key=True).get(pk=variant_id)
+    reservation = variant.stock_reservations.filter(order_number=order_number).first()
+    if reservation is None or reservation.quantity != quantity:
+        raise ValidationError("Резерв заказа расходится с количеством позиции.")
+    if min(variant.on_hand, variant.marked_count, variant.reserved) < quantity:
+        raise ValidationError("Фактического остатка недостаточно для передачи позиции.")
+    movement = variant.stock_movements.create(
+        kind=StockMovement.Kind.SHIPMENT, actor=actor, request_id=uuid4(), quantity=quantity,
+        before=variant.on_hand, after=variant.on_hand - quantity, reserved=variant.reserved,
+    )
+    reservation.delete()
+    update_physical_stock(variant, movement, reserved=variant.reserved - quantity)
+
+
+@transaction.atomic
+def restock_verified_return(*, variant_id, request_id, quantity, actor):
+    variant = Variant.objects.select_for_update(no_key=True).get(pk=variant_id)
+    if not 0 < quantity <= MAX_STOCK - variant.on_hand:
+        raise ValidationError("Проверьте количество для возврата на склад.")
+    movement = variant.stock_movements.create(
+        kind=StockMovement.Kind.RETURN, actor=actor, request_id=request_id, quantity=quantity,
+        before=variant.on_hand, after=variant.on_hand + quantity, reserved=variant.reserved,
+    )
+    update_physical_stock(variant, movement)

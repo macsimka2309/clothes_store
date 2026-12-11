@@ -1,0 +1,73 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Заказ {{ order.number }} — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Заказ {{ order.number }}</h1>
+  <p role="status">{{ order.get_status_display }}.{% if order.status == "confirmed" or order.status == "assembling" %} Товары зарезервированы.{% endif %}</p>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <ul class="cart-items">
+    {% for item in order.lines.all %}
+      <li>
+        <p>{{ item.title }} · {{ item.cut_name }} · {{ item.color_name }} · {{ item.size_code }}</p>
+        <p>{{ item.quantity }} шт. × {{ item.unit_price|floatformat:"-2g" }} ₽</p>
+        <p class="price">{{ item.subtotal|floatformat:"-2g" }} ₽</p>
+        {% if order.fulfillment_result %}<p>Выкуплено {{ item.purchased_quantity }} из {{ item.quantity }}</p>{% endif %}
+        {% for returned in item.returns.all %}
+          <p>{{ returned.get_kind_display }} · {{ returned.quantity }} шт.
+            {% if returned.received_at %}· Возврат получен{% else %}· Ожидается получение{% endif %}
+          </p>
+          {% if returned.refund_amount is not None %}
+            <p>Фактически возвращено {{ returned.refund_amount|floatformat:"-2g" }} ₽</p>
+          {% endif %}
+        {% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+  <p>ПВЗ СДЭК {{ order.delivery.city_name }}, {{ order.delivery.pickup_address }} · {{ order.delivery.pickup_code }}</p>
+  <p>Получатель {{ order.delivery.recipient_name }} · {{ order.delivery.recipient_phone }}</p>
+  {% if order.delivery.is_gift %}<p>Заказ в подарок</p>{% endif %}
+  {% if order.tracking_number %}
+    <p>Трек-номер СДЭК <strong>{{ order.tracking_number }}</strong></p>
+    <p><a class="account-link" href="{{ tracking_url }}">Отследить на сайте СДЭК</a></p>
+  {% elif order.status != "cancelled" %}
+    <p>Трек-номер придёт через {{ order.delivery.get_tracking_channel_display }}.</p>
+  {% endif %}
+  {% if order.fulfillment_result %}
+    {% with result=order.fulfillment_result %}
+      <p>{{ result.get_kind_display }}</p>
+      <p>Товары {{ result.products_paid|floatformat:"-2g" }} ₽</p>
+      <p>Доставка {{ result.delivery_paid|floatformat:"-2g" }} ₽</p>
+      <p class="price">К оплате при выдаче {{ result.total_paid|floatformat:"-2g" }} ₽</p>
+      {% if result.kind == "purchase" %}
+        <p>Для возврата обратитесь в поддержку и укажите номер заказа {{ order.number }}.</p>
+        {% if support_email %}<p><a class="account-link" href="mailto:{{ support_email }}">Написать в поддержку</a></p>{% endif %}
+      {% endif %}
+    {% endwith %}
+  {% else %}
+    <p>Товары {{ order.delivery.products_total|floatformat:"-2g" }} ₽</p>
+    <p>Доставка {{ order.delivery.delivery_price|floatformat:"-2g" }} ₽</p>
+    <p class="price">Итого {{ order.delivery.total|floatformat:"-2g" }} ₽</p>
+  {% endif %}
+  {% if order.status == "shipped" or order.status == "completed" %}
+    <p><a class="account-link" href="{% url 'legal:returns' %}">Инструкция по возврату</a></p>
+  {% endif %}
+  {% if order.status == "confirmed" %}
+    <form method="post" action="{% url 'customer_accounts:cancel_order' order.pk %}">
+      {% csrf_token %}
+      <p><button class="primary" type="submit">Отменить заказ</button></p>
+    </form>
+  {% elif order.status == "assembling" or order.status == "shipped" %}
+    {% if order.cancellation_request %}
+      <p role="status">Обращение об отмене передано продавцу.</p>
+    {% else %}
+      <p>Отмену можно запросить через поддержку.</p>
+      <form method="post" action="{% url 'customer_accounts:ask_order_support' order.pk %}">
+        {% csrf_token %}
+        <p><button class="primary" type="submit">Обратиться в поддержку</button></p>
+      </form>
+    {% endif %}
+  {% endif %}
+  <p><a class="account-link" href="{% url 'customer_accounts:order_history' %}">Мои заказы</a></p>
+</section>
+{% endblock %}

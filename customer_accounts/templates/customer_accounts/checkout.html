@@ -31,6 +31,7 @@
       <p role="status">Вернитесь в корзину, чтобы исправить количество.</p>
     {% elif confirmed %}
       <p role="status">Сумма за товары подтверждена.</p>
+      <p><a class="account-link" href="{% url 'customer_accounts:delivery' %}">Выбрать пункт выдачи и получателя</a></p>
     {% else %}
       <form method="post" action="{% url 'customer_accounts:checkout' %}">
         {% csrf_token %}

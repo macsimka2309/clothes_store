@@ -15,6 +15,7 @@
       <p><button class="primary" type="submit">Привязать второй способ входа</button></p>
     </form>
   {% endif %}
+  <p><a class="account-link" href="{% url 'customer_accounts:order_history' %}">Мои заказы</a></p>
   <p><a class="account-link" href="{% url 'customer_accounts:cart' %}">Открыть корзину</a></p>
 </section>
 {% endblock %}

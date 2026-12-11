@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Инструкция по возврату · {{ order_number }}</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.15rem; }
+    @media print {
+      body { padding: 0; margin: 0; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Инструкция по возврату</h1>
+    <p>Заказ <strong>{{ order_number }}</strong></p>
+    {% if not seller_name or not return_address or not support_email %}
+      <p>Образец. Перед вложением в посылку заполните реквизиты продавца и контакты для возврата.</p>
+    {% endif %}
+    {% if seller_name %}<p>Продавец: ИП {{ seller_name }}</p>{% endif %}
+    {% include "legal/return_instructions.html" %}
+  </main>
+  <p class="no-print"><button type="button" onclick="window.print()">Распечатать инструкцию</button></p>
+</body>
+</html>

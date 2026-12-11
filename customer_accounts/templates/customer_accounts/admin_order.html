@@ -1,0 +1,26 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+  {{ block.super }}
+  {% if original %}
+    <li><a href="{% url 'admin:customer_accounts_order_return_instructions' original.pk %}">Инструкция по возврату для посылки</a></li>
+  {% endif %}
+  {% if can_start_assembly and original.status == "confirmed" %}
+    <li>
+      <form method="post" action="{% url 'admin:customer_accounts_order_start_assembly' original.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="button">Начать сборку</button>
+      </form>
+    </li>
+  {% endif %}
+  {% if can_settle_order %}
+    {% if original.status == "shipped" or original.status == "completed" %}
+      <li><a href="{% url 'admin:customer_accounts_order_fulfillment' original.pk %}">Выдача и возвраты</a></li>
+    {% endif %}
+  {% endif %}
+  {% if can_handoff %}
+    {% if original.status == "assembling" or original.status == "shipped" or original.status == "completed" %}
+      <li><a href="{% url 'admin:customer_accounts_order_handoff' original.pk %}">{% if original.status != "assembling" %}Сохранить трек-номер{% else %}Передать в СДЭК{% endif %}</a></li>
+    {% endif %}
+  {% endif %}
+{% endblock %}

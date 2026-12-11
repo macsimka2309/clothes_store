@@ -1,0 +1,26 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Доставка подтверждена — Футболки{% endblock %}
+{% block content %}
+<section class="account-panel">
+  <h1>Доставка подтверждена</h1>
+  <p>{{ delivery.city_name }}, {{ delivery.pickup_address }} · {{ delivery.pickup_code }}</p>
+  {% if delivery.is_gift %}<p>Заказ в подарок</p>{% endif %}
+  <p>Получатель {{ delivery.recipient_name }} · {{ delivery.recipient_phone }}</p>
+  <p>Трек-номер придёт через {{ delivery.get_tracking_channel_display }}.</p>
+  <p>Товары {{ delivery.products_total|floatformat:"-2g" }} ₽</p>
+  <p>Доставка {{ delivery.delivery_price|floatformat:"-2g" }} ₽</p>
+  <p class="price">Итого {{ delivery.total|floatformat:"-2g" }} ₽</p>
+  {% if error %}
+    <p role="alert">{{ error }}</p>
+    <p><a class="account-link" href="{% url 'customer_accounts:cart' %}">Вернуться в корзину</a></p>
+  {% else %}
+    <form method="post" action="{% url 'customer_accounts:create_order' delivery.pk %}">
+      {% csrf_token %}
+      <p><a class="account-link" href="{% url 'legal:offer' %}">Условия покупки</a> · <a class="account-link" href="{% url 'legal:returns' %}">Порядок возврата</a></p>
+      <p><button class="primary" type="submit">Подтвердить заказ</button></p>
+    </form>
+    <p><a class="account-link" href="{% url 'customer_accounts:delivery' %}">Изменить данные доставки</a></p>
+  {% endif %}
+</section>
+{% endblock %}

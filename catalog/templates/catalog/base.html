@@ -16,5 +16,13 @@
     </div>
   </header>
   <main class="frame">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <nav class="frame" aria-label="Документы магазина">
+      <a href="{% url 'legal:offer' %}">Условия покупки</a>
+      <a href="{% url 'legal:returns' %}">Возврат и претензии</a>
+      <a href="{% url 'legal:privacy' %}">Персональные данные</a>
+      <a href="{% url 'legal:seller' %}">Реквизиты продавца</a>
+    </nav>
+  </footer>
 </body>
 </html>

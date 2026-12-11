@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models, router, transaction
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from PIL import Image, ImageOps
@@ -195,7 +195,19 @@ class VariantQuerySet(models.QuerySet):
             MarkedUnit.objects.filter(receipt__variant_id=OuterRef("pk"))
             .order_by().values("receipt__variant_id").annotate(total=Count("pk")).values("total")
         )
-        return self.annotate(accepted_unit_count=Coalesce(Subquery(counts), 0))
+        dispatched = (
+            StockMovement.objects.filter(variant_id=OuterRef("pk"), kind=StockMovement.Kind.SHIPMENT)
+            .order_by().values("variant_id").annotate(total=Sum("quantity")).values("total")
+        )
+        restored = (
+            StockMovement.objects.filter(variant_id=OuterRef("pk"), kind=StockMovement.Kind.RETURN)
+            .order_by().values("variant_id").annotate(total=Sum("quantity")).values("total")
+        )
+        return self.annotate(
+            accepted_unit_count=Coalesce(Subquery(counts), 0, output_field=models.BigIntegerField())
+            - Coalesce(Subquery(dispatched), 0, output_field=models.BigIntegerField())
+            + Coalesce(Subquery(restored), 0, output_field=models.BigIntegerField()),
+        )
 
     def sellable(self):
         return self.with_marked_count().filter(on_hand__gt=F("reserved"), accepted_unit_count__gt=F("reserved"))
@@ -232,7 +244,7 @@ class Variant(models.Model):
     def marked_count(self):
         if hasattr(self, "accepted_unit_count"):
             return self.accepted_unit_count
-        return MarkedUnit.objects.filter(receipt__variant=self).count()
+        return Variant.objects.with_marked_count().values_list("accepted_unit_count", flat=True).get(pk=self.pk)
 
     @property
     def shortage(self):
@@ -256,13 +268,15 @@ class StockMovement(models.Model):
     class Kind(models.TextChoices):
         RECEIPT = "receipt", "Приёмка"
         RECOUNT = "recount", "Пересчёт"
+        SHIPMENT = "shipment", "Передача в доставку"
+        RETURN = "return", "Проверенный возврат"
 
     variant = models.ForeignKey(Variant, on_delete=models.PROTECT, related_name="stock_movements")
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+",
     )
     request_id = models.UUIDField()
-    kind = models.CharField(max_length=7, choices=Kind.choices)
+    kind = models.CharField(max_length=8, choices=Kind.choices)
     quantity = models.PositiveIntegerField()
     expected_revision = models.PositiveBigIntegerField(null=True)
     before = models.PositiveIntegerField()

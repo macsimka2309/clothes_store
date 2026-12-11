@@ -21,3 +21,10 @@ class ConfirmCodeForm(forms.Form):
 class CartQuantityForm(forms.Form):
     quantity = forms.IntegerField(min_value=1, max_value=2_147_483_647)
     expected_quantity = forms.IntegerField(min_value=1, max_value=2_147_483_647)
+
+
+class HandoffForm(forms.Form):
+    tracking_number = forms.RegexField(
+        label="Трек-номер СДЭК", regex=r"\A[0-9A-Za-z-]+\Z", max_length=32, required=False,
+        help_text="Укажите номер накладной, когда он появится.",
+    )

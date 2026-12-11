@@ -20,6 +20,7 @@ def readiness(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz/", readiness, name="readiness"),
+    path("documents/", include("catalog.legal_urls")),
     path("", include("customer_accounts.urls")),
     path("", include("catalog.urls")),
 ]

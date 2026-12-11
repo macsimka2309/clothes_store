@@ -1,0 +1,14 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Карта ПВЗ СДЭК</title>
+  <script src="https://cdn.jsdelivr.net/npm/@cdek-it/widget@4.1.0" defer></script>
+  <script src="{% static 'customer_accounts/cdek_map.js' %}" defer></script>
+</head>
+<body>
+  <div id="cdek-map" style="height:25rem"></div>
+  {{ config|json_script:"cdek-config" }}
+</body>
+</html>

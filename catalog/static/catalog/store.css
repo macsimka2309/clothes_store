@@ -150,3 +150,16 @@ th, td { padding: .35rem; text-align: left; border-bottom: 1px solid var(--line)
 .cart-quantity { margin-top: .65rem; }
 .cart-quantity input[type="number"] { width: 5rem; }
 .cart-quantity button { min-height: 2.75rem; margin-block: .2rem; }
+.account-panel select { width: 100%; min-height: 2.75rem; padding-inline: .75rem; font: inherit; }
+.account-panel input[type="checkbox"] { width: auto; min-height: 0; }
+
+.site-footer { margin-top: 2rem; border-top: 1px solid var(--line); }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; padding-block: 1.4rem; }
+.site-footer a, .document-page a { color: var(--accent); }
+.document-page { max-width: 46rem; margin: clamp(2rem, 7vw, 4.5rem) auto; line-height: 1.55; }
+.document-page h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.08; }
+.document-page h2 { font-size: 1.2rem; margin-top: 1.6rem; }
+.document-page p, .document-page ul, .document-page ol { margin-block: .75rem; }
+.document-page li + li { margin-top: .5rem; }
+.document-page dt { font-weight: 600; }
+.document-page dd { margin: 0 0 .7rem; }

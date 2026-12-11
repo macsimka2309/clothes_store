@@ -1,0 +1,23 @@
+{% extends "legal/base.html" %}
+
+{% block document_title %}Реквизиты продавца{% endblock %}
+{% block document %}
+<h1>Реквизиты продавца</h1>
+{% if seller_name or seller_ogrnip or seller_address %}
+  <dl>
+    {% if seller_name %}<dt>Индивидуальный предприниматель</dt><dd>{{ seller_name }}</dd>{% endif %}
+    {% if seller_ogrnip %}<dt>ОГРНИП</dt><dd>{{ seller_ogrnip }}</dd>{% endif %}
+    {% if seller_address %}<dt>Почтовый адрес</dt><dd>{{ seller_address }}</dd>{% endif %}
+  </dl>
+{% endif %}
+{% if not seller_name or not seller_ogrnip or not seller_address %}
+  <p>Полные реквизиты продавца будут опубликованы до запуска магазина.</p>
+{% endif %}
+<h2>Претензии и вопросы о заказе</h2>
+{% if support_email %}
+  <p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
+{% else %}
+  <p>Рабочий email для претензий будет указан до запуска магазина.</p>
+{% endif %}
+<p><a href="{% url 'legal:returns' %}">Порядок возврата и подачи претензии</a></p>
+{% endblock %}

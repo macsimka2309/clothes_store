@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  {% if order.status == "shipped" or order.status == "completed" %}
+    <h1>Трек-номер заказа {{ order.number }}</h1>
+  {% else %}
+    <h1>Передача заказа {{ order.number }} в СДЭК</h1>
+    <p>Заполните накладную в личном кабинете СДЭК и подтвердите фактическую передачу посылки.</p>
+    <p><a href="{% url 'admin:customer_accounts_order_return_instructions' order.pk %}">Распечатать инструкцию по возврату</a> и вложить её в посылку.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if order.status == "shipped" or order.status == "completed" %}
+      <button type="submit" class="button">Сохранить трек-номер</button>
+    {% else %}
+      <button type="submit" class="button">Подтвердить передачу</button>
+    {% endif %}
+  </form>
+  <p><a href="{% url 'admin:customer_accounts_order_change' order.pk %}">Вернуться к заказу</a></p>
+{% endblock %}

@@ -157,7 +157,7 @@ class VariantAdmin(admin.ModelAdmin):
         }
 
     def stock_form(self, request, object_id, kind):
-        if kind not in StockMovement.Kind.values or request.method not in {"GET", "HEAD", "POST"}:
+        if kind not in {StockMovement.Kind.RECEIPT, StockMovement.Kind.RECOUNT} or request.method not in {"GET", "HEAD", "POST"}:
             raise Http404
         variant = self.get_object(request, object_id)
         if variant is None:
