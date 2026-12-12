@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import ImageField
-from django.forms import FileInput
+from django.forms import FileInput, ModelForm
 from django.http import Http404
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
@@ -10,7 +10,7 @@ from django.utils.html import format_html
 
 from .forms import CutPricingForm, ProductPricingForm, ReceiveStockForm, RecountStockForm
 from .inventory import apply_stock_movement, receive_marked_stock
-from .models import Color, Cut, CutSize, Photo, Product, ProductType, StockMovement, Variant
+from .models import Color, Cut, CutSize, FittingScene, Photo, Product, ProductType, StockMovement, Variant
 from .pricing import PriceScope, update_cut, update_product_price
 
 
@@ -223,3 +223,29 @@ class ColorAdmin(admin.ModelAdmin):
             obj.save(update_fields=form.changed_data)
         else:
             super().save_model(request, obj, form, change)
+
+
+class FittingSceneForm(ModelForm):
+    class Meta:
+        model = FittingScene
+        fields = "__all__"
+        widgets = {"model_m": FileInput, "model_l": FileInput}
+
+    def clean(self):
+        data = super().clean()
+        if self.instance.pk and self.instance.ready and data.get("ready") and set(self.changed_data) & {
+            "figure_photo", "chest_cm", "model_m", "model_l",
+        }:
+            self.add_error("ready", "Снимите отметку готовности при изменении проверенных материалов.")
+        return data
+
+
+@admin.register(FittingScene)
+class FittingSceneAdmin(admin.ModelAdmin):
+    form = FittingSceneForm
+    list_display = ("color", "ready")
+    list_filter = ("ready",)
+    list_select_related = ("color__product",)
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("color",) if obj else ()

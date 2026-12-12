@@ -12,7 +12,7 @@ from django.views.decorators.http import require_safe
 from customer_accounts.flow import browser_id
 
 from .models import (
-    Color, Cut, CutSize, Photo, Product, ProductType, Variant, available_variants_for_color,
+    Color, Cut, CutSize, FittingScene, Photo, Product, ProductType, Variant, available_variants_for_color,
 )
 
 
@@ -113,6 +113,7 @@ def product(request, cut, slug):
     photos = sorted(
         color.photos.exclude(image=""), key=lambda photo: photo_order.get(photo.kind, len(photo_order)),
     )
+    fitting_scene = FittingScene.objects.public().select_related("figure_photo").filter(color=color).first()
     return render(request, "catalog/product.html", {
         "product": product,
         "color": color,
@@ -130,7 +131,22 @@ def product(request, cut, slug):
         "sold_out_variant_id": sold_out_variant_id,
         "addition_id": addition_id,
         "photos": photos,
+        "fitting_scene": fitting_scene,
     })
+
+
+@never_cache
+@require_safe
+def fitting_model(request, pk, size):
+    if size not in {"M", "L"}:
+        raise Http404
+    scene = get_object_or_404(FittingScene.objects.public(), pk=pk)
+    model = scene.model_m if size == "M" else scene.model_l
+    try:
+        stream = model.open("rb")
+    except FileNotFoundError as error:
+        raise Http404 from error
+    return FileResponse(stream, content_type="model/gltf-binary")
 
 
 @require_safe

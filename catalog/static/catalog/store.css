@@ -163,3 +163,11 @@ th, td { padding: .35rem; text-align: left; border-bottom: 1px solid var(--line)
 .document-page li + li { margin-top: .5rem; }
 .document-page dt { font-weight: 600; }
 .document-page dd { margin: 0 0 .7rem; }
+.fitting { margin-block: 1.25rem; }
+.fitting-figure { display: flex; align-items: center; gap: .75rem; margin: .75rem 0; }
+.fitting-figure img { width: 3rem; height: 3rem; object-fit: cover; border-radius: .3rem; }
+.fitting-sizes { display: flex; gap: .5rem; margin: .75rem 0; padding: 0; border: 0; }
+.fitting-sizes button { min-width: 2.75rem; min-height: 2.75rem; background: transparent; border: 1px solid var(--line); border-radius: .3rem; }
+.fitting-sizes button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.fitting model-viewer { display: block; width: 100%; height: clamp(16rem, 70vw, 25rem); background: var(--photo); border-radius: .4rem; }
+.fitting model-viewer[hidden] { display: none; }

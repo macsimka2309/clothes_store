@@ -1,0 +1,19 @@
+<section class="fitting" data-fitting aria-label="3D-примерка" data-initial-size="{% if selected_size.code == 'L' %}L{% else %}M{% endif %}">
+  <button class="primary" type="button" data-fitting-open aria-expanded="false" aria-controls="fitting-preview" hidden>Открыть 3D-примерку</button>
+  <div id="fitting-preview" data-fitting-preview hidden>
+    <figure class="fitting-figure">
+      <img src="{{ fitting_scene.figure_photo.get_absolute_url }}" alt="Фигура для примерки" loading="lazy">
+      <figcaption>Рост {{ fitting_scene.figure_photo.model_height_cm }} см · грудь {{ fitting_scene.chest_cm }} см</figcaption>
+    </figure>
+    <fieldset class="fitting-sizes" aria-label="Размер в 3D-примерке">
+      <legend>Размер в примерке</legend>
+      <button type="button" data-fitting-size="M" data-src="{% url 'catalog:fitting_model' fitting_scene.pk 'M' %}" aria-pressed="false">M</button>
+      <button type="button" data-fitting-size="L" data-src="{% url 'catalog:fitting_model' fitting_scene.pk 'L' %}" aria-pressed="false">L</button>
+    </fieldset>
+    <model-viewer data-fitting-model camera-controls touch-action="pan-y" interaction-prompt="none"
+      min-camera-orbit="-Infinity 0deg 0.25m" max-camera-orbit="Infinity 180deg 10m"
+      min-field-of-view="12deg" max-field-of-view="50deg"
+      alt="Вращаемая модель футболки {{ product.title }}, {{ color.name }}"></model-viewer>
+    <p data-fitting-status role="status"></p>
+  </div>
+</section>

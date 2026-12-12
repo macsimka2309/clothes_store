@@ -2,7 +2,10 @@
 {% load static %}
 
 {% block title %}{{ product.title }} — Футболки{% endblock %}
-{% block scripts %}<script src="{% static 'catalog/gallery.js' %}" defer></script>{% endblock %}
+{% block scripts %}
+  <script src="{% static 'catalog/gallery.js' %}" defer></script>
+  {% if fitting_scene %}<script type="module" src="{% static 'catalog/fitting.js' %}"></script>{% endif %}
+{% endblock %}
 
 {% block content %}
 <nav class="breadcrumbs" aria-label="Путь к товару">
@@ -84,6 +87,9 @@
         <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_start' sold_out_variant_id %}">Сообщить о поступлении</a></p>
       {% endif %}
     </div>
+    {% if fitting_scene %}
+      {% include "catalog/fitting.html" %}
+    {% endif %}
     <section class="description" aria-label="Описание">
       <h2>Описание</h2>
       {{ product.description|linebreaks }}

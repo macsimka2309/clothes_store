@@ -12,6 +12,8 @@ from django.db.models.functions import Coalesce
 from django.urls import reverse
 from PIL import Image, ImageOps
 
+from .fitting import fitting_upload_path, validate_fitting_glb
+
 
 class ProductType(models.Model):
     slug = models.SlugField(unique=True, verbose_name="Код")
@@ -362,3 +364,49 @@ class Photo(models.Model):
 
     def get_absolute_url(self):
         return reverse("catalog:photo", kwargs={"pk": self.pk})
+
+
+class FittingSceneQuerySet(models.QuerySet):
+    def public(self):
+        return self.filter(
+            ready=True, color__in=Color.objects.public(), figure_photo__color_id=F("color_id"),
+            figure_photo__kind=Photo.Kind.ON_MODEL,
+        ).exclude(figure_photo__image="").exclude(model_m="").exclude(model_l="")
+
+
+class FittingScene(models.Model):
+    color = models.OneToOneField(Color, on_delete=models.CASCADE, verbose_name="Расцветка")
+    figure_photo = models.ForeignKey(
+        Photo, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Фото участника",
+    )
+    chest_cm = models.PositiveSmallIntegerField("Обхват груди, см", validators=[MinValueValidator(1)])
+    model_m = models.FileField("Модель M", upload_to=fitting_upload_path, validators=[validate_fitting_glb], blank=True)
+    model_l = models.FileField("Модель L", upload_to=fitting_upload_path, validators=[validate_fitting_glb], blank=True)
+    ready = models.BooleanField(
+        "Проверена и готова к показу", default=False,
+        help_text="Подтвердите только после сверки обеих моделей с физическими образцами на одном участнике.",
+    )
+    objects = FittingSceneQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "сцена 3D-примерки"
+        verbose_name_plural = "Сцены 3D-примерки"
+
+    def __str__(self):
+        return str(self.color)
+
+    def clean(self):
+        if not self.ready:
+            return
+        if not self.color_id or not self.model_m or not self.model_l or not self.figure_photo_id:
+            raise ValidationError("Для публикации нужны обе модели и фото участника.")
+        if (
+            self.figure_photo.color_id != self.color_id or self.figure_photo.kind != Photo.Kind.ON_MODEL
+            or not self.figure_photo.model_height_cm or not self.figure_photo.image
+        ):
+            raise ValidationError({"figure_photo": "Выберите фото участника с ростом для этой расцветки."})
+        sizes = self.color.variants.filter(size__cut_id=self.color.product.cut_id).values_list(
+            "size__code", flat=True,
+        )
+        if not {"M", "L"}.issubset(sizes):
+            raise ValidationError("Для публикации добавьте варианты M и L этой расцветки.")
