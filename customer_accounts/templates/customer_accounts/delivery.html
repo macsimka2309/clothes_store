@@ -1,10 +1,10 @@
 {% extends "catalog/base.html" %}
 {% load static %}
 
-{% block title %}Доставка СДЭК — Футболки{% endblock %}
+{% block title %}Доставка СДЭК — URBAN{% endblock %}
 {% block scripts %}{% if map_available %}<script src="{% static 'customer_accounts/pickup_select.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-<section class="account-panel">
+<section class="account-panel checkout-panel">
   <h1>Доставка СДЭК</h1>
   {% if map_available %}
     <details>
@@ -18,22 +18,23 @@
   {% endif %}
   <form method="post">
     {% csrf_token %}
+    {% if form.errors %}<p role="alert">Проверьте выделенные поля доставки.</p>{% endif %}
     {{ form.as_p }}
     {% if form.tracking_channel.is_hidden %}
       <p>Трек-номер придёт в единственный подтверждённый канал — {{ form.tracking_channel.field.choices.0.1 }}.</p>
     {% endif %}
-    <button class="primary" name="action" value="review">Проверить доставку</button>
+    <button class="primary checkout-action" name="action" value="review">Проверить доставку</button>
     {% if message %}<p role="status">{{ message }}</p>{% endif %}
-    <p>Товары {{ products_total|floatformat:"-2g" }} ₽</p>
     {% if summary %}
-      <p>{{ summary.point.city.name }}, {{ summary.point.address }} · {{ summary.point.code }}</p>
+      <p><strong>ПВЗ СДЭК</strong><br>{{ summary.point.city.name }}, {{ summary.point.address }} · {{ summary.point.code }}</p>
       {% if previous_price is not None %}
         <p>Прежняя доставка <del>{{ previous_price|floatformat:"-2g" }} ₽</del></p>
       {% endif %}
-      <p>Доставка {{ summary.price|floatformat:"-2g" }} ₽</p>
-      <p class="price">Итого {{ summary.total|floatformat:"-2g" }} ₽</p>
+      {% include "customer_accounts/checkout_totals.html" with products=products_total shipping=summary.price grand_total=summary.total delivery_known=True only %}
       <input type="hidden" name="quote" value="{{ quote }}">
-      <button class="primary" name="action" value="confirm">Подтвердить доставку</button>
+      <button class="primary checkout-action" name="action" value="confirm">Подтвердить доставку</button>
+    {% else %}
+      {% include "customer_accounts/checkout_totals.html" with products=products_total only %}
     {% endif %}
   </form>
   <p><a class="account-link" href="{% url 'customer_accounts:checkout' %}">Вернуться к проверке товаров</a></p>

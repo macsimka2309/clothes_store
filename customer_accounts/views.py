@@ -34,7 +34,7 @@ def cart_indicator(request):
 
 
 def render_cart(request, user, *, error="", status=200):
-    items = cart_items(user) if user else []
+    items = cart_items(user, with_photos=True) if user else []
     shortage = has_shortage(items)
     return render(request, "customer_accounts/cart.html", {
         "cart_lines": items,
@@ -112,7 +112,7 @@ def checkout(request):
         if previous and previous["user"] != user.pk:
             previous = None
 
-    items = cart_items(user)
+    items = cart_items(user, with_photos=True)
     current = cart_quote(user, items)
     changed = previous is not None and previous != current
     blocked = not items or has_shortage(items)

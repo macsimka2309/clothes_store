@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.core import signing
 from django.db.models import Exists, OuterRef, Prefetch
 
-from catalog.models import Color, Variant
+from catalog.models import Color, Photo, Variant
 
 from catalog.views import color_url
 
@@ -12,22 +12,33 @@ QUOTE_SALT = "customer_accounts.checkout_amount"
 CONFIRMED_QUOTE = "confirmed_cart_quote"
 
 
-def cart_items(user):
+def cart_items(user, *, with_photos=False):
     variants = Variant.objects.with_marked_count().annotate(
         is_public=Exists(Color.objects.public().filter(pk=OuterRef("color_id"))),
     ).select_related("color__product__cut", "size")
+    if with_photos:
+        variants = variants.select_related("color__cover").prefetch_related(
+            Prefetch("color__photos", queryset=Photo.objects.filter(kind=Photo.Kind.FRONT).exclude(image=""),
+                     to_attr="cart_fronts"),
+        )
     items = []
     for line in user.cart_lines.prefetch_related(Prefetch("variant", queryset=variants)).order_by("pk"):
         variant = line.variant
         price = variant.color.product.price
         can_sell = variant.is_public and variant.size.cut_id == variant.color.product.cut_id
-        items.append({
+        item = {
             "line": line,
             "url": color_url(variant.color.product, variant.color, variant.size.code),
             "available": variant.available_stock if can_sell else 0,
             "price": price,
             "subtotal": price * line.quantity,
-        })
+        }
+        if with_photos and variant.is_public:
+            cover = variant.color.cover
+            if not cover or not cover.image or cover.color_id != variant.color_id:
+                cover = next(iter(variant.color.cart_fronts), None)
+            item["photo"] = cover
+        items.append(item)
     return items
 
 

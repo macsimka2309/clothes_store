@@ -1,0 +1,22 @@
+<section class="checkout-totals" aria-label="Сумма заказа">
+  <dl>
+    <div>
+      <dt>{{ products_label|default:"Товары" }}</dt>
+      <dd class="price">{{ products|floatformat:"-2g" }} ₽</dd>
+    </div>
+    <div>
+      <dt>Доставка</dt>
+      {% if delivery_known %}
+        <dd class="price">{{ shipping|floatformat:"-2g" }} ₽</dd>
+      {% else %}
+        <dd class="checkout-totals-pending">После выбора ПВЗ</dd>
+      {% endif %}
+    </div>
+    {% if delivery_known %}
+      <div class="checkout-totals-final">
+        <dt>Итого</dt>
+        <dd class="price">{{ grand_total|floatformat:"-2g" }} ₽</dd>
+      </div>
+    {% endif %}
+  </dl>
+</section>

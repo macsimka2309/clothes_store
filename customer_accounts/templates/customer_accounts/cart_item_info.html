@@ -1,0 +1,15 @@
+<div class="cart-item-info">
+  {% if item.photo %}
+    <img class="cart-item-photo" src="{{ item.photo.get_absolute_url }}" alt="" loading="lazy" width="76" height="96">
+  {% endif %}
+  <div class="cart-item-description">
+    <h2><a href="{{ item.url }}">{{ item.line.variant.color.product.title }}</a></h2>
+    <p class="cart-item-variant">{{ item.line.variant.color.name }} · размер {{ item.line.variant.size.code }}</p>
+    <p class="cart-item-cut">{{ item.line.variant.color.product.cut.name }}</p>
+    {% if item.previous_price %}
+      <p>Прежняя цена за шт. <del>{{ item.previous_price|floatformat:"-2g" }} ₽</del></p>
+    {% endif %}
+    <p>{{ item.price|floatformat:"-2g" }} ₽ за шт. · {{ item.line.quantity }} шт.</p>
+    <p class="price">{{ item.subtotal|floatformat:"-2g" }} ₽</p>
+  </div>
+</div>

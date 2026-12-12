@@ -1,7 +1,7 @@
 {% extends "catalog/base.html" %}
 {% load static %}
 
-{% block title %}{{ product.title }} — Футболки{% endblock %}
+{% block title %}{{ product.title }} — URBAN{% endblock %}
 {% block scripts %}
   <script src="{% static 'catalog/gallery.js' %}" defer></script>
   {% if fitting_scene %}<script type="module" src="{% static 'catalog/fitting.js' %}"></script>{% endif %}
@@ -55,14 +55,14 @@
     </div>
 
     <div class="product-choices">
-      <h2>Размер</h2>
+      <h2 id="product-size" tabindex="-1">Размер</h2>
       <ul class="choices sizes">
         {% for size, url, available in size_options %}
           <li><a href="{{ url }}"{% if selected_size.pk == size.pk %} aria-current="true"{% endif %}{% if not available %} class="sold-out" aria-label="{{ size.code }}, нет в наличии"{% endif %}>{{ size.code }}</a></li>
         {% endfor %}
       </ul>
       {% if selected_size %}
-        <p class="availability">{% if selected_size_available %}В наличии{% else %}Нет в наличии{% endif %}</p>
+        <p class="availability{% if selected_size_available %} available{% endif %}">{% if selected_size_available %}В наличии{% else %}Нет в наличии{% endif %}</p>
       {% elif not color.in_stock %}
         <p class="availability">Нет в наличии</p>
       {% endif %}
@@ -77,15 +77,23 @@
           </tbody>
         </table>
       </details>
-      {% if selected_variant_id %}
-        <form class="add-to-cart" method="post" action="{% url 'customer_accounts:add' selected_variant_id %}">
-          {% csrf_token %}
-          <input type="hidden" name="request_id" value="{{ addition_id }}">
-          <button type="submit" class="primary">Добавить в корзину</button>
-        </form>
-      {% elif sold_out_variant_id %}
-        <p><a class="account-link" href="{% url 'customer_accounts:stock_alert_start' sold_out_variant_id %}">Сообщить о поступлении</a></p>
-      {% endif %}
+      <div class="product-purchase{% if not selected_variant_id and not sold_out_variant_id %} product-purchase-size-only{% endif %}">
+        <span class="price product-purchase-price">{{ product.price|floatformat:"-2g" }} ₽</span>
+        {% if selected_variant_id %}
+          <form class="add-to-cart" method="post" action="{% url 'customer_accounts:add' selected_variant_id %}">
+            {% csrf_token %}
+            <input type="hidden" name="request_id" value="{{ addition_id }}">
+            <button type="submit" class="primary">
+              <span class="purchase-desktop-label">Добавить в корзину</span>
+              <span class="purchase-mobile-label">В корзину</span>
+            </button>
+          </form>
+        {% elif sold_out_variant_id %}
+          <a class="account-link product-purchase-link" href="{% url 'customer_accounts:stock_alert_start' sold_out_variant_id %}">Сообщить о поступлении</a>
+        {% else %}
+          <a class="product-purchase-link" href="#product-size">Выбрать размер</a>
+        {% endif %}
+      </div>
     </div>
     {% if fitting_scene %}
       {% include "catalog/fitting.html" %}

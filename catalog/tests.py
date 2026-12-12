@@ -116,21 +116,26 @@ class CatalogTests(MediaTestMixin, TestCase):
         stocked_variant(color=right_white, size=self.size_m, on_hand=1)
 
         filters = {"line": "men", "type": "tshirt", "size": "M", "color": "white"}
-        tiles = self.client.get("/", filters).context["tiles"]
+        catalog = self.client.get("/", filters)
+        tiles = catalog.context["tiles"]
         self.assertEqual([tile["product"] for tile in tiles], [match])
         self.assertEqual(tiles[0]["color"], right_white)
         product_page = self.client.get(tiles[0]["url"])
         self.assertEqual(product_page.context["color"], right_white)
         self.assertEqual(product_page.context["selected_size"], self.size_m)
         self.assertTrue(product_page.context["selected_size_available"])
+        self.assertContains(catalog, "Снять фильтр «Цвет: Белый»")
+        for removed_key, (_, _, remove_url) in zip(("type", "color", "size"), catalog.context["active_filters"], strict=True):
+            remaining = self.client.get(remove_url).context["filters"]
+            self.assertEqual(remaining, {**filters, removed_key: ""})
         self.assertEqual(self.client.get("/", {**filters, "line": "women"}).context["tiles"], [])
         self.assertEqual(self.client.get("/", {**filters, "type": "other"}).context["tiles"], [])
 
     def test_cover_and_gallery_remain_available_when_a_published_color_sells_out(self):
         product = catalog_product(self.cut, "sold-out", "Распроданный принт")
         color = add_color(product, "Чёрный", "black")
-        front, back, _ = add_photos(color)
-        add_photo(color, Photo.Kind.ON_MODEL, model_height_cm=173, worn_size="M")
+        front, back, detail = add_photos(color)
+        on_model = add_photo(color, Photo.Kind.ON_MODEL, model_height_cm=173, worn_size="M")
         variant = stocked_variant(color=color, size=self.size_m, on_hand=1)
         self.assertEqual(self.client.get("/").context["tiles"][0]["cover"], front)
 
@@ -149,6 +154,9 @@ class CatalogTests(MediaTestMixin, TestCase):
         self.assertContains(page, "Рост 173 см · размер M")
         self.assertContains(page, "Таблица замеров")
         self.assertContains(page, "52,5")
+
+        Photo.objects.filter(pk=on_model.pk).update(image=front.image.name)
+        self.assertEqual(self.client.get(product.get_absolute_url()).context["photos"], [front, back, detail])
 
     def test_same_print_has_a_separate_card_for_each_cut(self):
         women = Cut.objects.create(

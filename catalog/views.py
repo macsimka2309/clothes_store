@@ -66,19 +66,36 @@ def catalog(request):
             "url": color_url(product, color, filters["size"]),
         })
 
-    tabs = []
-    for value, label in [("", "Все"), *Cut.Line.choices]:
-        params = {**filters, "line": value}
+    catalog_path = reverse("catalog:index")
+
+    def filter_url(**changes):
+        params = {**filters, **changes}
         query = urlencode({name: chosen for name, chosen in params.items() if chosen})
-        url = reverse("catalog:index")
-        tabs.append((label, f"{url}?{query}" if query else url, value == filters["line"]))
+        return f"{catalog_path}?{query}" if query else catalog_path
+
+    tabs = [
+        (label, filter_url(line=value), value == filters["line"])
+        for value, label in [("", "Все"), *Cut.Line.choices]
+    ]
+    type_options = list(ProductType.objects.filter(pk__in=public.values("product__cut__product_type_id")))
+    color_options = list(public.order_by().values("slug").annotate(label=Min("name")).order_by("label"))
     size_codes = set(Variant.objects.filter(color__in=public).values_list("size__code", flat=True))
+    filter_labels = (
+        ("type", "Тип", {item.slug: item.name for item in type_options}, "Недоступный тип"),
+        ("color", "Цвет", {item["slug"]: item["label"] for item in color_options}, "Недоступный цвет"),
+        ("size", "Размер", dict(CutSize.Size.choices), "Недоступный размер"),
+    )
+    active_filters = [
+        (label, labels.get(filters[key], unavailable), filter_url(**{key: ""}))
+        for key, label, labels, unavailable in filter_labels if filters[key]
+    ]
     return render(request, "catalog/index.html", {
         "tiles": tiles,
         "tabs": tabs,
         "filters": filters,
-        "types": ProductType.objects.filter(pk__in=public.values("product__cut__product_type_id")),
-        "colors": public.order_by().values("slug").annotate(label=Min("name")).order_by("label"),
+        "active_filters": active_filters,
+        "types": type_options,
+        "colors": color_options,
         "sizes": [size for size in CutSize.Size.values if size in size_codes],
     })
 
@@ -113,6 +130,9 @@ def product(request, cut, slug):
     photos = sorted(
         color.photos.exclude(image=""), key=lambda photo: photo_order.get(photo.kind, len(photo_order)),
     )
+    required_kinds = {Photo.Kind.FRONT, Photo.Kind.BACK, Photo.Kind.PRINT}
+    product_images = {photo.image.name for photo in photos if photo.kind in required_kinds}
+    photos = [photo for photo in photos if photo.kind in required_kinds or photo.image.name not in product_images]
     fitting_scene = FittingScene.objects.public().select_related("figure_photo").filter(color=color).first()
     return render(request, "catalog/product.html", {
         "product": product,

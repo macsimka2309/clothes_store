@@ -1,8 +1,8 @@
 {% extends "catalog/base.html" %}
 
-{% block title %}Проверка суммы — Футболки{% endblock %}
+{% block title %}Проверка суммы — URBAN{% endblock %}
 {% block content %}
-<section class="account-panel">
+<section class="account-panel checkout-panel">
   <h1>Проверка суммы</h1>
   {% if changes %}
     <div role="status">
@@ -12,31 +12,29 @@
     </div>
   {% endif %}
   {% if items %}
-    <ul class="cart-items">
+    <ul class="cart-items cart-items-cards">
       {% for item in items %}
         <li>
-          <a class="account-link" href="{{ item.url }}">{{ item.line.variant.color.product.title }}</a>
-          <p>{{ item.line.variant.color.name }} · {{ item.line.variant.size.code }} · {{ item.line.quantity }} шт.</p>
-          {% if item.previous_price %}
-            <p>Прежняя цена за шт. <del>{{ item.previous_price|floatformat:"-2g" }} ₽</del></p>
-          {% endif %}
-          <p>Цена за шт. {{ item.price|floatformat:"-2g" }} ₽</p>
-          <p class="price">За позицию {{ item.subtotal|floatformat:"-2g" }} ₽</p>
+          {% include "customer_accounts/cart_item_info.html" with item=item only %}
           {% if item.line.quantity > item.available %}<p>В наличии {{ item.available }} шт.</p>{% endif %}
         </li>
       {% endfor %}
     </ul>
-    <p class="price">{% if changes %}Новый итог{% else %}Итого{% endif %} за товары {{ total|floatformat:"-2g" }} ₽</p>
+    {% if changes %}
+      {% include "customer_accounts/checkout_totals.html" with products=total products_label="Новый итог за товары" only %}
+    {% else %}
+      {% include "customer_accounts/checkout_totals.html" with products=total products_label="Итого за товары" only %}
+    {% endif %}
     {% if blocked %}
       <p role="status">Вернитесь в корзину, чтобы исправить количество.</p>
     {% elif confirmed %}
       <p role="status">Сумма за товары подтверждена.</p>
-      <p><a class="account-link" href="{% url 'customer_accounts:delivery' %}">Выбрать пункт выдачи и получателя</a></p>
+      <p><a class="primary checkout-action" href="{% url 'customer_accounts:delivery' %}">Выбрать пункт выдачи и получателя</a></p>
     {% else %}
       <form method="post" action="{% url 'customer_accounts:checkout' %}">
         {% csrf_token %}
         <input type="hidden" name="quote" value="{{ quote }}">
-        <button type="submit" class="primary" name="action" value="confirm">{% if changes %}Подтвердить новую сумму{% else %}Подтвердить сумму за товары{% endif %}</button>
+        <button type="submit" class="primary checkout-action" name="action" value="confirm">{% if changes %}Подтвердить новую сумму{% else %}Подтвердить сумму за товары{% endif %}</button>
       </form>
     {% endif %}
   {% else %}

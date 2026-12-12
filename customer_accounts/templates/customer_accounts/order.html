@@ -1,8 +1,8 @@
 {% extends "catalog/base.html" %}
 
-{% block title %}Заказ {{ order.number }} — Футболки{% endblock %}
+{% block title %}Заказ {{ order.number }} — URBAN{% endblock %}
 {% block content %}
-<section class="account-panel">
+<section class="account-panel checkout-panel">
   <h1>Заказ {{ order.number }}</h1>
   <p role="status">{{ order.get_status_display }}.{% if order.status == "confirmed" or order.status == "assembling" %} Товары зарезервированы.{% endif %}</p>
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
@@ -24,7 +24,7 @@
       </li>
     {% endfor %}
   </ul>
-  <p>ПВЗ СДЭК {{ order.delivery.city_name }}, {{ order.delivery.pickup_address }} · {{ order.delivery.pickup_code }}</p>
+  <p><strong>ПВЗ СДЭК</strong><br>{{ order.delivery.city_name }}, {{ order.delivery.pickup_address }} · {{ order.delivery.pickup_code }}</p>
   <p>Получатель {{ order.delivery.recipient_name }} · {{ order.delivery.recipient_phone }}</p>
   {% if order.delivery.is_gift %}<p>Заказ в подарок</p>{% endif %}
   {% if order.tracking_number %}
@@ -45,9 +45,7 @@
       {% endif %}
     {% endwith %}
   {% else %}
-    <p>Товары {{ order.delivery.products_total|floatformat:"-2g" }} ₽</p>
-    <p>Доставка {{ order.delivery.delivery_price|floatformat:"-2g" }} ₽</p>
-    <p class="price">Итого {{ order.delivery.total|floatformat:"-2g" }} ₽</p>
+    {% include "customer_accounts/checkout_totals.html" with products=order.delivery.products_total shipping=order.delivery.delivery_price grand_total=order.delivery.total delivery_known=True only %}
   {% endif %}
   {% if order.status == "shipped" or order.status == "completed" %}
     <p><a class="account-link" href="{% url 'legal:returns' %}">Инструкция по возврату</a></p>
