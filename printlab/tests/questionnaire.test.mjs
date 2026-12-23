@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {questions,TEE_PRICE_POINTS,parseQuestionnaire,validateProfile,validatePreferences,validatePSM,targetSegment,toggleOption} from '../app/questionnaire.ts';
+const id='print-a',ids=new Set([id]);
+const profile={age:'25-34',city:'moscow',frequency:'1',lastPrice:'3000-4499',categoryIntent:'4',directions:['classicKnown']};
+const preferences={favorite:id,psm:[2000,3500,6500,8000],fit:'regular',colors:['black'],quality:['fabric','print'],barriers:['price']};
+test('19 sequential questions and current tee price hypotheses',()=>{assert.equal(questions.length,19);assert.deepEqual(questions.map(x=>x[0]),Array.from({length:19},(_,i)=>i+1));assert.equal(TEE_PRICE_POINTS[0],3500);assert.equal(TEE_PRICE_POINTS.at(-1),8000)});
+test('qualification and profile validation',()=>{assert.ok(validateProfile(profile));assert.ok(targetSegment(profile));assert.ok(!targetSegment({...profile,age:'under18'}));assert.ok(!targetSegment({...profile,city:'otherRu'}));assert.ok(!validateProfile({...profile,directions:['none','classicKnown']}))});
+test('price thresholds are required and ordered only for a chosen print',()=>{assert.ok(validatePSM(preferences.psm));assert.ok(!validatePSM([2000,1000,6000,8000]));assert.ok(!validatePSM([0,2000,3000,4000]));assert.ok(validatePreferences(preferences,ids));assert.ok(validatePreferences({...preferences,favorite:'none',psm:null},ids));assert.ok(!validatePreferences({...preferences,favorite:'none'},ids));assert.ok(!validatePreferences({...preferences,favorite:'unknown'},ids))});
+test('multiple options respect exclusivity and limits',()=>{assert.deepEqual(toggleOption(['black'],'any','any'),['any']);assert.deepEqual(toggleOption(['any'],'black','any'),['black']);assert.deepEqual(toggleOption(['fabric','fit','seams'],'print',undefined,3),['fabric','fit','seams']);assert.ok(!validatePreferences({...preferences,quality:['fabric','fit','seams','print']},ids))});
+test('versioned full submission is sanitized and does not retain extra fields',()=>{const q={version:3,profile:{...profile,extra:'ignored'},preferences};assert.deepEqual(parseQuestionnaire(q,ids),{version:3,profile,preferences});assert.equal(parseQuestionnaire({...q,version:2},ids),null)});

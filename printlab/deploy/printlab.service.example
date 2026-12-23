@@ -1,0 +1,27 @@
+# Example only. Verify paths, Node version, available loopback port and existing services on VPS first.
+[Unit]
+Description=PrintLab survey
+After=network.target
+
+[Service]
+Type=simple
+User=printlab
+Group=printlab
+WorkingDirectory=/opt/apps/printlab
+EnvironmentFile=/etc/printlab/app.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=PRINTLAB_LOCAL_NO_AUTH=0
+Environment=PRINTLAB_DATA_DIR=/var/lib/printlab
+ExecStart=/usr/bin/node /opt/apps/printlab/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3080
+Restart=on-failure
+UMask=0077
+StateDirectory=printlab
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/printlab
+
+[Install]
+WantedBy=multi-user.target
